@@ -695,7 +695,7 @@ function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});
  d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
  d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string').slice(-366):[];return d}
 const PL=(()=>{let d=store.get('tc-players',null);if(!d||!Array.isArray(d.list)||!d.list.length){const id=newId();d={active:id,list:[{id,name:store.get('tc-name',''),team:'',prog:store.get('tc-prog',{})}]}}
- d.list.forEach(p=>{p.prog=cleanProg(p.prog);p.name=String(p.name||'').slice(0,16);p.team=typeof p.team==='string'?p.team:''});if(!d.list.some(p=>p.id===d.active))d.active=d.list[0].id;return d})();
+ d.list.forEach(p=>{p.prog=cleanProg(p.prog);p.name=String(p.name||'').slice(0,16);p.team=typeof p.team==='string'?p.team:''});if(!d.list.some(p=>p.id===d.active))d.active=d.list[0].id;store.set('tc-players',d);return d})();
 const me=()=>PL.list.find(p=>p.id===PL.active);
 const PROG=me().prog;
 name=me().name;
