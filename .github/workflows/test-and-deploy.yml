@@ -1,5 +1,6 @@
 name: Test and deploy
-# Every change runs the release checks. The site only updates when all checks pass.
+# Every change runs the release checks. The site only updates when all checks pass,
+# and it gets exactly the files that were checked.
 on:
   push:
     branches: [main]
@@ -34,14 +35,9 @@ jobs:
       - name: Run release checks
         working-directory: tests
         run: node run.js
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
+      # Package the exact files that just passed, in this job, so the deploy job
+      # starts after the upload has finished (deploying in the same job as the
+      # upload once failed with "No artifacts named github-pages were found").
       - name: Collect the public files only
         run: |
           mkdir _site
@@ -51,5 +47,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
