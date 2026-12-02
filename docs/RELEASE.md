@@ -1,0 +1,16 @@
+# Release checklist
+
+## Automated (every push, in CI)
+- [ ] Live feed decodes; header shows "Live"; service changes appear; lines with a dead feed fall back to the timetable
+- [ ] All 9 games at all 3 levels: 270 questions, each answerable, each with a correct answer shown
+- [ ] Driving a line to the end awards its card
+- [ ] Players stay separate; progress survives a reload; a backup restores on a fresh device; bad codes are rejected
+- [ ] WCAG 2.2 AA (axe-core) on every screen
+- [ ] Page contacts only its own site and the MTA feed; Content-Security-Policy in force; no page errors
+
+## By a grown-up, before giving it to a new kid
+- [ ] On his actual device: add to the Home Screen, open it from the icon, and check the Grown-ups corner shows a green box
+- [ ] Create his player (name and favorite line) and set the level
+- [ ] Play one round and one Drive line with him watching; note anything he gets stuck on or can't read
+- [ ] Tap Back up and send it to yourself; keep that message
+- [ ] Turn on "Read questions out loud" if he is still an early reader

@@ -1,0 +1,10 @@
+{
+  "name": "train-control-tests",
+  "private": true,
+  "description": "Release checks for Train Control. Run from this folder after serving the repo root on port 8767.",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "axe-core": "4.14.1"
+  }
+}

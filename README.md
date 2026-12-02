@@ -19,9 +19,13 @@ A live NYC subway game for a young subway expert. Every train in the system, mov
 
 Design follows the American Academy of Pediatrics' guidance on child-centered digital design: no ads, accounts, purchases or data collection, no countdown timers or "come back" prompts, and rounds that end at a natural stopping point.
 
+## Checks and release
+
+Every push runs `tests/run.js` in GitHub Actions (live-feed decoding, all 270 game questions, players and backups, WCAG 2.2 AA accessibility, and a privacy check that the page talks only to itself and the MTA). The site deploys only when every check passes. See `docs/RELEASE.md` for the checklist and `CLAUDE.md` for the project rules.
+
 ## How it works
 
-- `index.html`: the whole game (no build step, no libraries).
+- `index.html` and `app.js`: the game (no build step, no libraries). Fonts are self-hosted in `fonts/` (Atkinson Hyperlegible Next for reading, Exo 2 for the wordmark; SIL Open Font License).
 - `live.js`: reads the MTA's live GTFS-realtime subway feeds directly in the browser (they need no API key and allow browser access). Updates every 30 seconds while the map or line view is open.
 - `data.json`: stations, routes and the timetable, built from the MTA's static schedule by `tools/build_data.py`. If a live feed is unreachable, those trains fall back to their timetable positions.
 - `.github/workflows/refresh-timetable.yml`: rebuilds `data.json` every Monday so the routes stay current.
