@@ -97,6 +97,8 @@ function init(d){
  $('#load').remove();tick();setInterval(tick,1000);requestAnimationFrame(loop);
  poll(true);
  if(PL.list.length>1)setTimeout(()=>openSheet({type:'players'}),300);
+ else if(!name&&!PROG.stars&&!PROG.rounds&&!store.get('tc-welcome',0)){store.set('tc-welcome',1);setTimeout(()=>openSheet({type:'players',form:'edit',welcome:1}),300)}
+ setTimeout(newSpot,600);
 }
 function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1':'0']||[]).slice().sort((a,b)=>PAT[b].st.length-PAT[a].st.length);const keep=[];for(const pi of ids)if(!keep.some(k=>PAT[pi].st.every(x=>PAT[k].st.includes(x))))keep.push(pi);return keep}
 function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
@@ -169,7 +171,7 @@ new ResizeObserver(()=>{dirty=true}).observe(cv);
 }
 function tap(x,y){let best=null,bd=26;for(const p of MAP.pts){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=p}}
  $('#hint').hidden=true;
- if(best){MAP.sel=best[2].id;openSheet({type:'train',id:best[2].id});dirty=true;return}
+ if(best){spotTap(best[2]);MAP.sel=best[2].id;openSheet({type:'train',id:best[2].id});dirty=true;return}
  let bs=null;bd=20;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}
  if(bs){openSheet({type:'stn',g:bs[2]});return}
  MAP.sel=null;MAP.follow=false;closeSheet();dirty=true}
@@ -177,6 +179,28 @@ $('#cmp').onclick=()=>{hush();const w=SOUND;SOUND=true;say('North is up. South i
 $('#zin').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.6);
 $('#zout').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1/1.6);
 $('#zfit').onclick=()=>{MAP.follow=false;if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();dirty=true};
+
+/* ---------- spotter missions (find a real train on the live map) ---------- */
+const SP={m:null,msg:''};
+function spotOK(T,m){if(!T||!m||T.rb!==m.rb)return false;try{return details(T).dest===m.dest}catch(e){return false}}
+function newSpot(){const TT=trainsNow().filter(T=>T.rb!=='SI'),fav=me().team;let pool=TT;
+ if(fav&&Math.random()<.4){const f=TT.filter(T=>T.rb===fav);if(f.length)pool=f}
+ for(let k=0;k<12&&pool.length;k++){const T=pick(pool);let d='';try{d=details(T).dest}catch(e){}
+  if(d&&!(SP.m&&SP.m.rb===T.rb&&SP.m.dest===d)){SP.m={rb:T.rb,dest:d};SP.msg='';renderSpot();return}}
+ SP.m=null;renderSpot()}
+const spotSay=()=>`Spotter mission. Find ${art(SP.m.rb)} ${sayName(SP.m.rb)} train going to ${spoken(SP.m.dest)}. Tap it on the map!`;
+function renderSpot(){const el=$('#spot');if(!el)return;const m=SP.m;if(!m){el.hidden=true;return}el.hidden=false;
+ const h=$('#hint');if(h)h.hidden=true;
+ el.innerHTML=`<div class="sp-h"><span class="sp-k">Spotter mission</span><button class="ib" id="spSay" aria-label="Read the mission to me">${SPK_ON}</button><button class="ib" id="spShow" aria-label="Show only ${esc(sayName(m.rb))} trains on the map"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4Z"/></svg></button><button class="ib" id="spNew" aria-label="New mission">↻</button></div><p>Find ${art(m.rb)} ${badge(m.rb,26)} train going to <b>${esc(m.dest)}</b>. Tap it!</p><p class="sp-f" aria-live="polite">${esc(SP.msg)}</p>`;
+ $('#spSay').onclick=()=>{hush();const w=SOUND;SOUND=true;say(spotSay());SOUND=w};
+ $('#spShow').onclick=()=>{const c=document.querySelector(`#mapChips .ch[data-r="${m.rb}"]`);if(c)c.click()};
+ $('#spNew').onclick=()=>newSpot()}
+function spotTap(T){const m=SP.m;if(!m)return;
+ if(spotOK(T,m)){SP.m=null;PROG.spot++;dayLog().s++;markDay();addStars(2);yay();if(!calm())confetti();toast('You spotted it! +2 ★');renderSpot();setTimeout(newSpot,3500);return}
+ let d='';try{d=details(T).dest}catch(e){}
+ SP.msg=`That's ${art(T.rb)} ${sayName(T.rb)} train${d?' to '+d:''}. Keep looking!`;
+ if(!trainsNow().some(x=>spotOK(x,m))){SP.msg="Those trains finished their trips. Here's a new mission.";setTimeout(newSpot,1800)}
+ renderSpot()}
 
 /* ---------- sheet ---------- */
 let SH=null;
@@ -191,12 +215,14 @@ function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
  if(SH.type==='players'){renderPlayers();return}
  if(SH.type==='info'){const tg=(k,l,sub)=>`<div class="tg"><span>${l}${sub?`<small class="dim" style="display:block;font-weight:500">${sub}</small>`:''}</span><button data-k="${k}" aria-pressed="${k==='sound'?SOUND:!!PROG[k]}" aria-label="${l}"></button></div>`;
   B.innerHTML=`<div class="pc"><div class="sh-h">${mascot('happy',48)}<div><h2>Grown-ups corner</h2><p>${liveOn()?'<b class="lv">LIVE</b> trains from the MTA feed, updated every 30 seconds':'Trains from the timetable (live feed not reachable right now)'}</p></div></div>
+  <h3>This week: ${esc(name||'this player')}</h3>${weekHTML()}${PL.list.length>1?'<p class="pcn">Switch players (tap the name at the top) to see another week.</p>':''}
   <h3>Players and saving</h3>${(()=>{const[k,t]=storageNote();return `<p class="stbox ${k}">${esc(t)}</p>`})()}<p class="pcn">Progress saves after every answer. Each player has their own stars, cards, level and settings.</p>
   ${PL.list.map(p=>{const pr=p.id===PL.active?PROG:p.prog;return `<div class="prow"><span><b>${esc(p.name||'New player')}</b><small class="dim">★ ${pr.stars} · ${pr.lines.length} card${pr.lines.length===1?'':'s'} · ${pr.days.length} day${pr.days.length===1?'':'s'} played${p.last?` · last played ${new Date(p.last).toLocaleDateString()}`:''}</small><small class="bk">${esc(backupState(p))}</small></span><span class="pbtn"><button class="btn sm go" data-copy="${p.id}">Back up</button>${PL.list.length>1?`<button class="btn sm" data-del="${p.id}">Remove</button>`:''}</span></div>`}).join('')}
   <p class="pcn"><b>Back up</b> sends his save to you (text it or email it to yourself). To pick up on any device or browser, open the game there and paste that message here.</p>
   <div class="loadc"><input id="codeIn" class="inp" placeholder="Paste a save code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn go" id="codeGo">Load</button></div><p class="pcn" id="codeMsg" aria-live="polite"></p><textarea id="codeOut" class="inp" rows="3" readonly hidden></textarea>
   <p class="pcn"><b>Best setup if he plays now and then:</b> on iPhone or iPad, open the game in Safari, tap Share, then Add to Home Screen, and always open it from that icon. On Android, open it in Chrome, tap the ⋮ menu, then Add to Home screen or Install app. The Home Screen app keeps its own save, separate from the browser, so move existing progress into it with a backup.</p>
   <h3>Settings</h3>${tg('auto','Read questions out loud','Good for early readers')}${tg('sound','Sounds and announcements')}${tg('calm','Calm mode','Less motion, no confetti')}
+  <p class="fl2">Suggest a break after this many rounds in a day<small class="dim">The end-of-round screen says it's a good place to stop. Nothing locks.</small></p><div class="lvl brk" role="group" aria-label="Suggest a break after">${[[0,'Off'],[2,'2'],[3,'3'],[5,'5']].map(([n,l])=>`<button data-b="${n}" aria-pressed="${PROG.brk===n}">${l}${n?'<small>rounds</small>':''}</button>`).join('')}</div>
   <div class="lvl" style="margin-top:12px">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
   <h3>What the games practice</h3><ul>
   <li><b>Train clock</b>: telling time to 5 minutes with a.m./p.m. (Easy, grade 2 standard 2.MD.C.7); minutes and elapsed time from real arrival and ride times (Medium/Expert, grade 3 standard 3.MD.A.1)</li>
@@ -209,8 +235,10 @@ function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
   <li>No ads, purchases, accounts or chat. Progress stays on this device.</li>
   <li>No countdown timers and no "come back" reminders. Games come in rounds of 10, then a natural place to stop.</li>
   <li>A wrong answer gets a gentle "try again", never a penalty. Stars come from first tries.</li>
-  <li>Same layout every time; sound, motion and read-aloud can be turned off.</li></ul>
-  <h3>Play together</h3><ul><li>On a real ride, have him predict the next stop, then check the live map.</li><li>Ask him to explain an answer to you. Teaching it back builds the skill.</li></ul>
+  <li>Same layout every time; sound, motion and read-aloud can be turned off.</li>
+  <li>Challenge mode is pass-the-phone on one device. Nothing goes online.</li>
+  <li>Spotter missions (on the map) and ride missions (after each round) point him at real trains and real rides.</li></ul>
+  <h3>Play together</h3><ul><li>Play Challenge with him. Grown-ups get Expert questions, so he can beat you.</li><li>Try the ride mission at the end of a round on your next trip.</li><li>On a real ride, have him predict the next stop, then check the live map.</li><li>Ask him to explain an answer to you. Teaching it back builds the skill.</li></ul>
   <p class="note">Data: MTA, under its developer terms. Not made or endorsed by the MTA.</p></div>`;
   $('#sheetB').querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='sound'){SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush()}else{PROG[k]=!PROG[k];saveProg();applyCalm()}b.setAttribute('aria-pressed',k==='sound'?SOUND:!!PROG[k])});
   $('#sheetB').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const p=PL.list.find(x=>x.id===b.dataset.copy);if(!p)return;const c=backupText(p),out=$('#codeOut'),msg=$('#codeMsg');askPersist();
@@ -219,7 +247,8 @@ function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
    try{await navigator.clipboard.writeText(c);ok(`Copied ${p.name||'the player'}'s backup. Paste it into a text or email to yourself.`)}catch(e){out.value=c;out.hidden=false;out.select();msg.textContent='Copy the text below and send it to yourself.';markBackup(p)}});
   $('#sheetB').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove';return}const id=b.dataset.del;if(PL.list.length<2)return;if(id===PL.active)switchPlayer(PL.list.find(x=>x.id!==id).id);PL.list=PL.list.filter(x=>x.id!==id);store.set('tc-players',PL);setName();openSheet({type:'info'})});
   $('#codeGo').onclick=()=>{const msg=$('#codeMsg');try{const o=loadCode($('#codeIn').value);msg.textContent=`Loaded ${o.name||'player'}: ★ ${o.prog.stars}, ${o.prog.lines.length} cards.`;setTimeout(()=>openSheet({type:'info'}),1200)}catch(e){msg.textContent="That code didn't work. Check that the whole code was pasted."}};
-  $('#sheetB .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();$('#sheetB .lvl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!RND.on)renderGames()};
+  $('#sheetB .brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.brk=+b.dataset.b;saveProg();$('#sheetB .brk').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  $('#sheetB .lvl:not(.brk)').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();$('#sheetB .lvl:not(.brk)').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!RND.on)renderGames()};
   return}
  if(SH.type==='alerts'){const al=alertsFor(SH.r);B.innerHTML=`<div class="sh-h">${badge(SH.r,48)}<div><h2>Service changes</h2><p>${al.length} right now</p></div></div>${al.map(a=>`<div class="al-i">${a.type?`<small>${esc(a.type)}</small>`:''}<p>${richAlert(a.head)}</p></div>`).join('')||'<p class="then">Good service. No changes right now.</p>'}`;return}
  if(SH.type==='train'){const T=findT(SH.id);if(!T){B.innerHTML=`<div class="sh-h"><h2>That train finished its trip</h2></div><p class="then">It reached the last stop. Pick another one!</p>`;return}
@@ -293,11 +322,16 @@ function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gn
  const out=[];for(const x of c)if(x!==right&&!out.includes(x))out.push(x);
  return shuffle([right,...out.slice(0,need)]).map(x=>({t:x,ok:x===right}))}
 /* ---------- progress, stars, ranks ---------- */
-const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[]});
+const SKILLS=['who','next','which','end','clock','compass','count','north','graph'];
+const int0=x=>Math.max(0,Math.floor(+x||0));
+const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0});
 const newId=()=>'p'+Date.now().toString(36)+rnd(1296).toString(36);
 function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});d.stars=Math.max(0,Math.floor(+d.stars||0));d.lines=Array.isArray(d.lines)?d.lines.filter(x=>typeof x==='string'&&x.length<4):[];d.level=[1,2,3].includes(+d.level)?+d.level:1;d.calm=!!d.calm;d.auto=!!d.auto;
- d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
- d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string').slice(-366):[];return d}
+ d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!SKILLS.includes(k)||!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
+ d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-366):[];
+ d.spot=int0(d.spot);d.brk=[0,2,3,5].includes(+d.brk)?+d.brk:0;
+ const lg={};if(d.log&&typeof d.log==='object'&&!Array.isArray(d.log))for(const k of Object.keys(d.log).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-40)){const v=d.log[k]&&typeof d.log[k]==='object'?d.log[k]:{},q={};if(v.q&&typeof v.q==='object')for(const g of SKILLS){const a=v.q[g];if(Array.isArray(a)){const n=int0(a[0]);q[g]=[n,Math.min(n,int0(a[1]))]}}lg[k]={r:int0(v.r),q,c:int0(v.c),s:int0(v.s),d:int0(v.d)}}d.log=lg;
+ const keep=DEFP();for(const k of Object.keys(d))if(!(k in keep))delete d[k];return d}
 const PL=(()=>{let d=store.get('tc-players',null);if(!d||!Array.isArray(d.list)||!d.list.length){const id=newId();d={active:id,list:[{id,name:store.get('tc-name',''),team:'',prog:store.get('tc-prog',{})}]}}
  d.list.forEach(p=>{p.prog=cleanProg(p.prog);p.name=String(p.name||'').slice(0,16);p.team=typeof p.team==='string'?p.team:''});if(!d.list.some(p=>p.id===d.active))d.active=d.list[0].id;store.set('tc-players',d);return d})();
 const me=()=>PL.list.find(p=>p.id===PL.active);
@@ -307,6 +341,7 @@ function saveProg(){const p=me();p.prog=PROG;p.name=name;p.last=Date.now();store
 function switchPlayer(id){const cur=me();cur.prog=JSON.parse(JSON.stringify(PROG));const nx=PL.list.find(p=>p.id===id);if(!nx)return;PL.active=id;for(const k of Object.keys(PROG))delete PROG[k];Object.assign(PROG,cleanProg(nx.prog));nx.prog=PROG;name=nx.name;saveProg();RND.on=false;DR.run=null;applyCalm();setName();renderGames();renderDrive()}
 function today(){const n=ny();return n.y+'-'+pad2(n.m)+'-'+pad2(n.d)}
 function markDay(){const d=today();if(!PROG.days.includes(d)){PROG.days.push(d);if(PROG.days.length>366)PROG.days.shift()}}
+function dayLog(){const k=today();let v=PROG.log[k];if(!v){v=PROG.log[k]={r:0,q:{},c:0,s:0,d:0};const ks=Object.keys(PROG.log).sort();while(ks.length>40)delete PROG.log[ks.shift()]}return v}
 const CODEP='TC1-';
 function encCode(p){return CODEP+btoa(unescape(encodeURIComponent(JSON.stringify({id:p.id,name:p.name,team:p.team,prog:p.id===PL.active?PROG:p.prog})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function decCode(s){const m=/TC1-[A-Za-z0-9_-]+/.exec(String(s).replace(/\s+/g,''));if(!m)throw new Error('prefix');s=m[0];let b=s.slice(CODEP.length).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(!o||typeof o!=='object'||typeof o.id!=='string'||!o.prog)throw new Error('shape');return{id:o.id.slice(0,40),name:String(o.name||'').slice(0,16),team:typeof o.team==='string'&&RT[o.team]?o.team:'',prog:cleanProg(o.prog)}}
@@ -423,7 +458,8 @@ const IC={
  compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
  count:'<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M5 6v2M12 6v2M19 6v2"/>',
  north:'<path d="M12 21V4M6 10l6-6 6 6"/><path d="M4 21h16"/>',
- graph:'<path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/>'};
+ graph:'<path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/>',
+ duel:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5M10.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/>'};
 const GAMES=[['mix','Surprise me!','Every kind of game','#b933ad','#fff'],['who','Who stops here?','Pick the trains','#da302a','#fff'],['next',"What's next?",'Name the next stop','#008737','#fff'],['which','Mystery line','4 stops, 1 train','#0039a6','#fff'],['end','End of the line','Find the last stop','#c64d13','#fff'],
  ['clock','Train clock','Time and minutes','#d6336c','#fff'],['compass','Which way?','North, south, east, west','#0a8190','#fff'],['count','Count the stops','Counting and minus','#6a4fc2','#fff'],['north','Uptown numbers','Bigger or smaller','#fccc0a','#1b1b1b'],['graph','Train graph','Live train counts','#6cbe45','#1b1b1b']];
 const LEVELS=[[1,'Easy','age 7'],[2,'Medium','age 8'],[3,'Expert','age 9+']];
@@ -434,18 +470,30 @@ const RND={on:false,game:'mix',i:0,stars:0,first:0,q:null,tries:0,done:false,res
 function renderGames(){if(RND.on)return RND.i>=10?renderSummary():renderQ();const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PROG.stars-rk.at)/(rk.next[0]-rk.at)*100):100;
  const tm=me().team;$('#qz').innerHTML=`<button class="me" id="myprog">${tm&&RT[tm]?badge(tm,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name?name+', ':'')}${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} star${PROG.stars===1?'':'s'}${rk.next?` · ${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div><span class="go2">My progress ›</span></button>
  <div class="lvl" role="group" aria-label="Level">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
- <div class="tiles">${GAMES.map(([k,t,s,c,tc],i)=>`<button class="gt${i===0?' big':''}" data-g="${k}" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${t}<small>${s}</small></span></button>`).join('')}</div>`;
+ <div class="tiles">${GAMES.map(([k,t,s,c,tc],i)=>`<button class="gt${i===0?' big':''}" data-g="${k}" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${t}<small>${s}</small></span></button>`+(i===0?`<button class="gt big" data-duel="1" id="duelB" style="--c:#4d5357;--t:#fff"><svg viewBox="0 0 24 24">${IC.duel}</svg><span>Challenge<small>2 players · pass the phone</small></span></button>`:'')).join('')}</div>`;
  $('#qz .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();renderGames()};
- $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;startRound(b.dataset.g)};
+ $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;if(b.dataset.duel)return renderDuel();startRound(b.dataset.g)};
  $('#myprog').onclick=()=>renderProgress()}
-function startRound(g){Object.assign(RND,{on:true,game:g,i:0,stars:0,first:0,res:[],counted:false});newQ()}
-function newQ(){const k=RND.game==='mix'?pick(['who','next','which','end','clock','compass','count','north','graph']):RND.game;let q;try{q=BUILD[k](PROG.level)}catch(e){console.warn(e);q=bNext(PROG.level)}RND.q=q;RND.tries=0;RND.done=false;q.pick=new Set();renderQ();if(PROG.auto)setTimeout(()=>{hush();say(q.say)},250);const v=$('.qz');if(v)v.scrollTop=0}
+function startRound(g){Object.assign(RND,{on:true,game:g,i:0,stars:0,first:0,res:[],counted:false,duel:null,mk:null});newQ()}
+function renderDuel(){const ot=PL.list.filter(p=>p.id!==PL.active),lv=n=>`${stars(n)} ${LEVELS[n-1][1]}`;
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="dback">‹ Games</button></div>
+ <div class="card"><div class="sh-h">${mascot('happy',48)}<div><h2>Challenge</h2><p>Take turns and pass the phone. A point for every first-try answer.</p></div></div>
+ <p class="qt" style="margin-top:16px">Who is playing against ${esc(name||'you')}?</p>
+ <div class="dirs" id="dopp"><button class="op" data-o=""><span class="tico" aria-hidden="true">★</span><span class="ot"><b>A grown-up</b><small>Gets ${lv(3)} questions</small></span></button>${ot.map(p=>`<button class="op" data-o="${esc(p.id)}">${p.team&&RT[p.team]?badge(p.team,34):mascot('happy',34)}<span class="ot"><b>${esc(p.name||'Player')}</b><small>${lv(p.prog.level)} questions</small></span></button>`).join('')}</div>
+ <p class="pcn" style="margin-top:14px">${esc(name||'You')} gets ${lv(PROG.level)} questions.${ot.length?'':' Cousins can play too: tap your name at the top to add them.'}</p></div>`;
+ $('#dback').onclick=()=>renderGames();
+ $('#dopp').onclick=e=>{const b=e.target.closest('.op');if(!b)return;startDuel(b.dataset.o||null)}}
+function startDuel(oid){const o=oid?PL.list.find(x=>x.id===oid&&x.id!==PL.active):null;
+ Object.assign(RND,{on:true,game:'mix',i:0,stars:0,first:0,res:[],counted:false,mk:null,duel:{oid:o?o.id:null,p:[{id:PL.active,name:name||'Player 1',lv:PROG.level,sc:0,team:me().team},o?{id:o.id,name:o.name||'Player 2',lv:o.prog.level,sc:0,team:o.team}:{id:null,name:'Grown-up',lv:3,sc:0,team:''}]}});newQ()}
+const duelScore=()=>RND.duel.p.map(x=>`${esc(x.name)} <b>${x.sc}</b>`).join(' · ');
+function turnBar(){const k=RND.i%2,c=RND.duel.p[k];return `<div class="turn t${k}">${c.team&&RT[c.team]?badge(c.team,36):`<span class="tico" aria-hidden="true">${k+1}</span>`}<span class="tn2"><b>${esc(c.name)}'s turn</b><small>${stars(c.lv)} ${LEVELS[c.lv-1][1]}</small></span><span class="dsc" id="dsc">${duelScore()}</span></div>`}
+function newQ(){const k=RND.game==='mix'?pick(SKILLS):RND.game,lv=RND.duel?RND.duel.p[RND.i%2].lv:PROG.level;let q;try{q=BUILD[k](lv)}catch(e){console.warn(e);q=bNext(lv)}RND.q=q;RND.tries=0;RND.done=false;q.pick=new Set();renderQ();const turn=RND.duel?RND.duel.p[RND.i%2].name+"'s turn. ":'';if(PROG.auto)setTimeout(()=>{hush();say(turn+q.say)},250);else if(turn)say(turn);const v=$('.qz');if(v)v.scrollTop=0}
 function renderQ(){const q=RND.q;let ops;
  if(q.multi)ops=`<div class="grid" id="pks">${[...QR,'S'].map(r=>`<button class="pk" data-r="${r}" aria-pressed="${q.pick.has(r)}" aria-label="${esc(sayName(r==='S'?'GS':r))}">${badge(r==='S'?'GS':r,36)}</button>`).join('')}</div><div class="row"><button class="btn go big" id="chk">Check!</button></div>`;
  else if(q.compass)ops=`<div class="compass-opts${q.compass[0]?' c8':''}">${q.compass.map((k,i)=>k?`<button class="op" data-i="${i}" aria-label="${DIRW[k]}">${k}</button>`:i===4?`<span class="mid">${roseSVG(54)}</span>`:'<span></span>').join('')}</div>`;
  else ops=`<div class="${q.grid?'ops4':'opts'}">${q.opts.map((o,i)=>`<button class="op" data-i="${i}" aria-label="${esc(o.s)}">${o.h}</button>`).join('')}</div>`;
- $('#qz').innerHTML=`<div class="rtop"><button class="back" id="qback">‹ Games</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div><span class="pill">★ <b>${RND.stars}</b></span></div>
- <div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(RND.done?'go':'wait',50)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden><button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':'Next'} ›</button></div></div>`;
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="qback">‹ Games</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div>${RND.duel?'':`<span class="pill">★ <b>${RND.stars}</b></span>`}</div>
+ ${RND.duel?turnBar():''}<div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(RND.done?'go':'wait',50)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden><button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':RND.duel?'Pass to '+esc(RND.duel.p[(RND.i+1)%2].name):'Next'} ›</button></div></div>`;
  $('#qback').onclick=()=>{hush();RND.on=false;renderGames()};
  $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(q.say);SOUND=w};
  $('#nextQ').onclick=()=>{hush();RND.i++;if(RND.i>=10)renderSummary();else newQ()};
@@ -453,16 +501,54 @@ function renderQ(){const q=RND.q;let ops;
   $('#chk').onclick=()=>{if(RND.done)return;const ok=q.ans.length===q.pick.size&&q.ans.every(r=>q.pick.has(r));document.querySelectorAll('#pks .pk').forEach(b=>{const r=b.dataset.r,a=q.ans.includes(r),p=q.pick.has(r);b.classList.add(a&&p?'ok':p?'no':a?'miss':'x')});$('#chk').hidden=true;finish(ok)}}
  else document.querySelectorAll('#qz .op').forEach(b=>b.onclick=()=>{if(RND.done)return;const o=q.opts[+b.dataset.i];RND.tries++;
   if(o.ok){b.classList.add('ok');finish(RND.tries===1)}else{b.classList.add('no');b.disabled=true;softBuzz();const fb=$('#fb');fb.className='fb no';fb.innerHTML=`<span>${pick(['Almost! Try another one.','Not that one. Try again!','Good try! Pick another.'])}</span>`}})}
-function finish(first){RND.done=true;RND.res[RND.i]=first;const q=RND.q,st=first?PROG.level:0;{const S=PROG.stats[q.ty]||(PROG.stats[q.ty]={n:0,f:0,h:[]});S.n++;if(first)S.f++;S.h.push(first?1:0);if(S.h.length>20)S.h.shift();markDay();saveProg();if(!finish.p){finish.p=1;askPersist()}}if(st){RND.stars+=st;RND.first++;addStars(st);yay();if(!calm()&&Math.random()<.4)confetti()}else chime();
+function finish(first){RND.done=true;RND.res[RND.i]=first;const q=RND.q,DU=RND.duel,cur=DU?DU.p[RND.i%2]:null,mine=!DU||cur.id===PL.active,st=first?(DU?cur.lv:PROG.level):0;
+ if(mine){const S=PROG.stats[q.ty]||(PROG.stats[q.ty]={n:0,f:0,h:[]});S.n++;if(first)S.f++;S.h.push(first?1:0);if(S.h.length>20)S.h.shift();if(SKILLS.includes(q.ty)){const a=dayLog().q,x=a[q.ty]||(a[q.ty]=[0,0]);x[0]++;if(first)x[1]++}markDay();saveProg();if(!finish.p){finish.p=1;askPersist()}}
+ if(st){if(DU)cur.sc++;if(mine){RND.stars+=st;RND.first++;addStars(st)}else if(cur.id){const o=PL.list.find(x=>x.id===cur.id);if(o){o.prog.stars+=st;store.set('tc-players',PL)}}yay();if(!calm()&&Math.random()<.4)confetti()}else chime();
  document.querySelectorAll('#qz .op').forEach(x=>x.disabled=true);const m=$('.qhead .masc');if(m)m.outerHTML=signalSVG('go',50);
- const fb=$('#fb');fb.className='fb '+(first||!q.multi?'ok':'no');fb.innerHTML=first?`${pick(['Yes!','Correct!','You got it!','Nailed it!','Expert move!'])} <span class="star-pop">${'★'.repeat(st)}</span>`:q.multi?'Good try!':'You got it!';
+ const fb=$('#fb');fb.className='fb '+(first||!q.multi?'ok':'no');fb.innerHTML=first?`${pick(['Yes!','Correct!','You got it!','Nailed it!','Expert move!'])} <span class="star-pop">${DU?'+1 point':'★'.repeat(st)}</span>`:q.multi?'Good try!':'You got it!';
  $('#ex').innerHTML=`<p class="expl">${esc(q.explain)}${q.explainB?q.explainB.map(r=>badge(r==='S'?'GS':r,26)).join(' '):''}</p>`;
- $('#nextRow').hidden=false;document.querySelector('.rtop .pill b').textContent=RND.stars;const d=document.querySelectorAll('.dots i')[RND.i];if(d)d.className=first?'ok':'tr';
+ $('#nextRow').hidden=false;if(DU){const e=$('#dsc');if(e)e.innerHTML=duelScore()}else document.querySelector('.rtop .pill b').textContent=RND.stars;const d=document.querySelectorAll('.dots i')[RND.i];if(d)d.className=first?'ok':'tr';
  if(PROG.auto)say(q.explain);$('#nextQ').focus({preventScroll:true})}
-function renderSummary(){const g=GAMES.find(x=>x[0]===RND.game);if(!RND.counted){RND.counted=true;PROG.rounds++;PROG.best=Math.max(PROG.best,RND.first);markDay();saveProg()}$('#qz').innerHTML=`<div class="card sum">${mascot('happy',96)}<h2>Round complete!</h2><p class="big2">You earned <b class="gold">★ ${RND.stars}</b> star${RND.stars===1?'':'s'}</p><p class="dim">${RND.first} of 10 right on the first try</p><div class="dots" style="margin:10px 0">${RND.res.map(x=>`<i class="${x?'ok':'tr'}"></i>`).join('')}</div>
- <div class="row" style="justify-content:center"><button class="btn go big" id="again">Play ${esc(g?g[1].replace(/!$/,''):'again')} again</button><button class="btn big" id="pickG">Pick a game</button><button class="btn big" id="toMap">Watch live trains</button></div></div>`;
- say(`Round complete! You earned ${RND.stars} star${RND.stars===1?'':'s'}.`);if(!calm())confetti();
- $('#again').onclick=()=>startRound(RND.game);$('#pickG').onclick=()=>{RND.on=false;renderGames()};$('#toMap').onclick=()=>{RND.on=false;renderGames();show('mapv')}}
+const MISSION={who:'At your next station, find the sign that lists which trains stop there. Does it match the game?',
+ next:'On your next ride, say the next stop out loud before the announcement does.',
+ which:'Find a subway map in a station. Pick 4 stops on one line and ask a grown-up to guess the line.',
+ end:'On a subway map, trace a line with your finger all the way to its last stop.',
+ clock:'Find a countdown clock on a platform. How many minutes until the next train? Watch to see if it comes on time.',
+ compass:'Above ground, find which way is north with a grown-up. In Manhattan, uptown is about north.',
+ count:'Before your next ride, guess how many stops it will be. Then count them.',
+ north:'On a walk, read the street numbers. Are they getting bigger or smaller?',
+ graph:'Open the Lines screen with a grown-up. Which line has the most trains running right now?'};
+const TIP={who:'At a station, read the sign together that lists which trains stop there.',
+ next:'On a ride, take turns calling out the next stop before the announcement.',
+ which:'Name 4 stops on one line and let him guess the line, then switch roles.',
+ end:'Trace a line on a subway map together, all the way to its last stop.',
+ clock:'Read platform countdown clocks together: how many minutes until the next train, and what time will it come?',
+ compass:'Above ground, find north together (in Manhattan, uptown is about north).',
+ count:'Before a ride, both guess how many stops it will be, then count them together.',
+ north:'On walks, read street numbers together: are they getting bigger or smaller?',
+ graph:'On the Lines screen, compare two lines: which has more trains running, and how many more?'};
+function renderSummary(){const g=GAMES.find(x=>x[0]===RND.game),DU=RND.duel,L=dayLog();
+ if(!RND.counted){RND.counted=true;PROG.rounds++;L.r++;if(!DU)PROG.best=Math.max(PROG.best,RND.first);markDay();saveProg()}
+ if(!RND.mk)RND.mk=SKILLS.includes(RND.game)?RND.game:(RND.q&&SKILLS.includes(RND.q.ty)?RND.q.ty:pick(SKILLS));
+ const brk=!!PROG.brk&&L.r>=PROG.brk,up=!DU&&!brk&&RND.first>=9&&PROG.level<3;let head,btns,spk;
+ if(DU){const[a,b]=DU.p,w=a.sc>b.sc?a:b.sc>a.sc?b:null;
+  head=`<h2>${w?esc(w.name)+' wins!':"It's a tie!"}</h2><p class="big2">${esc(a.name)} <b class="gold">${a.sc}</b> · ${esc(b.name)} <b class="gold">${b.sc}</b></p><p class="dim">A point for every first-try answer.${RND.stars?` ${esc(a.name)} earned ★ ${RND.stars}.`:''}</p>`;
+  spk=(w?w.name+' wins!':"It's a tie!")+` ${a.name} ${a.sc}, ${b.name} ${b.sc}.`;
+  btns=`<button class="btn go big" id="again">Rematch</button><button class="btn big" id="pickG">Pick a game</button>`}
+ else{head=`<h2>Round complete!</h2><p class="big2">You earned <b class="gold">★ ${RND.stars}</b> star${RND.stars===1?'':'s'}</p><p class="dim">${RND.first} of 10 right on the first try</p>`;
+  spk=`Round complete! You earned ${RND.stars} star${RND.stars===1?'':'s'}.`;
+  btns=up?`<button class="btn go big" id="lvup">Try ${stars(PROG.level+1)} ${LEVELS[PROG.level][1]} questions</button><button class="btn big" id="again">Same level again</button><button class="btn big" id="pickG">Pick a game</button>`
+   :`<button class="btn go big" id="again">Play ${esc(g?g[1].replace(/!$/,''):'again')} again</button><button class="btn big" id="pickG">Pick a game</button><button class="btn big" id="toMap">Watch live trains</button>`}
+ if(brk)btns=`<button class="btn go big" id="pickG">Done for now</button><button class="btn big" id="again">One more round</button>`;
+ $('#qz').innerHTML=`<div class="card sum">${mascot('happy',96)}${head}<div class="dots" style="margin:10px 0">${RND.res.map(x=>`<i class="${x?'ok':'tr'}"></i>`).join('')}</div>
+ ${up?`<p class="note2">${RND.first} of 10 on the first try. Ready for harder questions?</p>`:''}${brk?`<p class="note2">That's ${L.r} rounds today. Great place to stop!</p>`:''}
+ <div class="mission"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[RND.mk]}</svg></span><div class="mt"><b>Ride mission</b><p>${esc(MISSION[RND.mk])}</p></div><button class="ib" id="sayM" aria-label="Read the ride mission to me">${SPK_ON}</button></div>
+ <div class="row" style="justify-content:center">${btns}</div></div>`;
+ say(spk+(brk?' Great place to stop!':''));if(!calm())confetti();
+ $('#again').onclick=()=>DU?startDuel(DU.oid):startRound(RND.game);$('#pickG').onclick=()=>{RND.on=false;renderGames()};
+ const tm=$('#toMap');if(tm)tm.onclick=()=>{RND.on=false;renderGames();show('mapv')};
+ const lu=$('#lvup');if(lu)lu.onclick=()=>{PROG.level=Math.min(3,PROG.level+1);saveProg();startRound(RND.game)};
+ $('#sayM').onclick=()=>{hush();const w=SOUND;SOUND=true;say('Ride mission. '+MISSION[RND.mk]);SOUND=w}}
 function roseSVG(sz){return `<svg viewBox="-30 -30 60 60" width="${sz}" height="${sz}" aria-hidden="true"><circle r="27" fill="#0c1430" stroke="#ffffff55" stroke-width="1.5"/><path d="M0,-22 L5,0 L0,22 L-5,0Z" fill="#fff"/><path d="M-22,0 L0,-5 L22,0 L0,5Z" fill="#9fb0d8"/><path d="M0,-22 L5,0 L-5,0Z" fill="#ff5a5f"/><circle r="3" fill="#0c1430"/></svg>`}
 
 /* ---------- drive ---------- */
@@ -494,19 +580,19 @@ function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.sty
   R.busy=true;b.classList.add('ok');hush();chime();say('Stand clear of the closing doors, please.');setTimeout(()=>{const c=$('#car');if(c)c.classList.add('go')},450);
   setTimeout(()=>{R.i++;R.opts=null;R.busy=false;R.arr=true;const g=GOF[P.st[R.i]],last=R.i>=n-1,xs=others(g,P.r).filter(x=>x!=='SI').map(sayName);
    say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?` This is the last stop on this train. Everyone please leave the train. Thank you for riding with ${name||'Train Control'}!`:''));
-   if(last){yay();if(!calm())confetti();const isNew=!PROG.lines.includes(P.rb);if(isNew){PROG.lines.push(P.rb);saveProg()}R.sticker=isNew;addStars(5)}renderCab();R.arr=false},1700)})}
+   if(last){yay();if(!calm())confetti();const isNew=!PROG.lines.includes(P.rb);if(isNew)PROG.lines.push(P.rb);const L=dayLog();L.d++;if(isNew)L.c++;markDay();R.sticker=isNew;addStars(5)}renderCab();R.arr=false},1700)})}
 function trainSVG(r){const x=RT[base(r)],c='#'+x[1],t='#'+x[2],lab=base(r)==='SI'?'SIR':x[0];let w='';for(let k=0;k<2;k++){const o=k*150;w+=`<rect x="${o+4}" y="6" width="142" height="52" rx="9" fill="#c7ccd6"/><rect x="${o+4}" y="40" width="142" height="5" fill="${c}"/>`;for(const d of[22,98])w+=`<rect x="${o+d}" y="14" width="20" height="40" rx="2" fill="#8d94a3"/>`;for(const d of[50,70])w+=`<rect x="${o+d}" y="14" width="16" height="14" rx="3" fill="#1b2130"/>`;w+=`<rect x="${o+124}" y="14" width="14" height="14" rx="3" fill="#1b2130"/><rect x="${o+8}" y="14" width="10" height="14" rx="3" fill="#1b2130"/><circle cx="${o+30}" cy="62" r="6" fill="#2a2f3a"/><circle cx="${o+120}" cy="62" r="6" fill="#2a2f3a"/>`}w+=`<rect x="268" y="13" width="24" height="24" rx="7" fill="${c}"/><text x="280" y="31" text-anchor="middle" font-family="TCSans,system-ui,sans-serif" font-weight="900" font-size="${lab.length>1?11:17}" fill="${t}">${esc(lab)}</text><circle cx="294" cy="50" r="3" fill="#ffe9a6"/>`;return `<svg viewBox="0 0 300 70" width="300" height="70" aria-hidden="true">${w}</svg>`}
 
 
 /* ---------- players ---------- */
 function renderPlayers(){const S=SH,el=$('#sheetB');shLast='';
  if(S.form){const p=S.form==='new'?{name:'',team:''}:me(),tm=S.team!=null?S.team:(p.team||''),nm=S.nm!=null?S.nm:p.name;
-  el.innerHTML=`<div class="sh-h">${mascot('happy',44)}<div><h2>${S.form==='new'?'New player':'Your player'}</h2><p>Your name and your favorite line</p></div></div>
+  el.innerHTML=`<div class="sh-h">${mascot('happy',44)}<div><h2>${S.welcome?'Welcome aboard!':S.form==='new'?'New player':'Your player'}</h2><p>${S.welcome?"Who's running the trains? Type your name and pick your favorite line.":'Your name and your favorite line'}</p></div></div>
   <label class="fl" for="pn">Name</label><input id="pn" class="inp" maxlength="16" autocomplete="off" value="${esc(nm)}" placeholder="First name">
   <p class="fl">Favorite line</p><div class="lgrid sm" id="pteam">${ORDER.filter(r=>LINES[r]&&r!=='Z').map(r=>`<button data-r="${r}" aria-pressed="${r===tm}" aria-label="${esc(sayName(r))}">${badge(r,34)}</button>`).join('')}</div>
-  <div class="row"><button class="btn go big" id="psave">Save</button><button class="btn big" id="pcancel">Back</button></div>`;
+  <div class="row"><button class="btn go big" id="psave">Save</button><button class="btn big" id="pcancel">${S.welcome?'Later':'Back'}</button></div>`;
   $('#pteam').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.team=b.dataset.r;S.nm=$('#pn').value;renderPlayers()};
-  $('#pcancel').onclick=()=>{S.form=null;S.team=null;S.nm=null;renderPlayers()};
+  $('#pcancel').onclick=()=>{if(S.welcome)return closeSheet();S.form=null;S.team=null;S.nm=null;renderPlayers()};
   $('#psave').onclick=()=>{const v=$('#pn').value.trim().slice(0,16);if(!v){$('#pn').focus();return}
    if(S.form==='new'){const id=newId();PL.list.push({id,name:v,team:tm,prog:DEFP()});store.set('tc-players',PL);switchPlayer(id)}else{name=v;me().team=tm;saveProg();setName();renderGames()}
    closeSheet();say(`Hi ${v}!`)};
@@ -517,12 +603,25 @@ function renderPlayers(){const S=SH,el=$('#sheetB');shLast='';
  el.querySelector('.plist').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;if(b.dataset.id!==PL.active)switchPlayer(b.dataset.id);closeSheet();if(name)say(`Hi ${name}!`)};
  $('#padd').onclick=()=>{S.form='new';S.team=null;S.nm=null;renderPlayers()};
  $('#pedit').onclick=()=>{S.form='edit';S.team=null;S.nm=null;renderPlayers()}}
+function weekRep(){const o={days:0,r:0,n:0,f:0,q:{},c:0,s:0,d:0},[y,m,dd]=today().split('-').map(Number);
+ for(let i=0;i<7;i++){const k=new Date(Date.UTC(y,m-1,dd-i)).toISOString().slice(0,10),v=PROG.log[k];if(!v)continue;
+  if(v.r||v.c||v.s||v.d||Object.keys(v.q).length)o.days++;o.r+=v.r;o.c+=v.c;o.s+=v.s;o.d+=v.d;
+  for(const g of Object.keys(v.q)){const a=o.q[g]||(o.q[g]=[0,0]);a[0]+=v.q[g][0];a[1]+=v.q[g][1];o.n+=v.q[g][0];o.f+=v.q[g][1]}}
+ return o}
+function weekHTML(){const w=weekRep();if(!w.days)return '<p class="pcn">No games played in the last 7 days.</p>';
+ const gn=k=>(GAMES.find(x=>x[0]===k)||[0,k])[1].replace(/[?!]$/,''),pc=x=>Math.round(x*100)+'% first try';
+ const sk=Object.entries(w.q).filter(([,a])=>a[0]>=5).map(([k,a])=>[k,a[1]/a[0]]).sort((a,b)=>b[1]-a[1]);
+ const best=sk.find(([,x])=>x>=.7),low=sk.slice().reverse().find(([k,x])=>x<.8&&(!best||k!==best[0]));
+ return `<div class="score"><span class="pill">Days <b>${w.days} of 7</b></span><span class="pill">Rounds <b>${w.r}</b></span><span class="pill">Questions <b>${w.n}</b></span>${w.n?`<span class="pill">First try <b>${Math.round(w.f/w.n*100)}%</b></span>`:''}</div>
+ ${best?`<p class="pcn"><b>Doing well:</b> ${esc(gn(best[0]))} (${pc(best[1])}).</p>`:''}${low?`<p class="pcn"><b>Practice together:</b> ${esc(gn(low[0]))} (${pc(low[1])}). ${esc(TIP[low[0]])}</p>`:''}
+ ${sk.length?'':'<p class="pcn">Not enough answers yet to show strengths. A game needs 5 answers this week.</p>'}
+ ${w.d||w.s?`<p class="pcn">Also: ${w.d} line${w.d===1?'':'s'} driven to the end${w.c?` (${w.c} new card${w.c===1?'':'s'})`:''}, ${w.s} train${w.s===1?'':'s'} spotted on the live map.</p>`:''}`}
 function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PROG.stars-rk.at)/(rk.next[0]-rk.at)*100):100,rs=ORDER.filter(r=>LINES[r]&&r!=='Z'),t=me().team;
  const rows=GAMES.slice(1).map(([k,ti,su,c,tc])=>{const S=PROG.stats[k],h=S&&S.h.length?Math.round(S.h.reduce((a,b)=>a+b,0)/S.h.length*100):null;
   return `<div class="sk"><span class="ic" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><span class="nm2"><b>${ti}</b><small>${S?`${S.n} answered · ${h}% first try`:'Not played yet'}</small><span class="bar"><i style="width:${h||0}%;background:${c}"></i></span></span></div>`}).join('');
  $('#qz').innerHTML=`<div class="rtop"><button class="back" id="pback">‹ Games</button></div>
  <div class="me" style="margin-top:12px">${t&&RT[t]?badge(t,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name||'Player')} · ${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} · ${rk.next?`${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:'Top rank!'}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>
- <div class="score" style="margin-top:12px"><span class="pill">Days played <b>${PROG.days.length}</b></span><span class="pill">Rounds <b>${PROG.rounds}</b></span><span class="pill">Best round <b>${PROG.best}/10</b></span><span class="pill">Cards <b>${PROG.lines.length}/${rs.length}</b></span></div>
+ <div class="score" style="margin-top:12px"><span class="pill">Days played <b>${PROG.days.length}</b></span><span class="pill">Rounds <b>${PROG.rounds}</b></span><span class="pill">Best round <b>${PROG.best}/10</b></span><span class="pill">Cards <b>${PROG.lines.length}/${rs.length}</b></span><span class="pill">Trains spotted <b>${PROG.spot}</b></span></div>
  <h3 class="sec">Skills</h3><div class="skills">${rows}</div>
  <h3 class="sec">Line cards</h3><div class="lgrid">${rs.map(r=>`<button class="${PROG.lines.includes(r)?'got':'nocard'}" data-r="${r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', collected':', not yet'}">${badge(r,40)}</button>`).join('')}</div>
  <p class="cap" style="margin-top:10px;text-align:left">Drive a line to its last stop to win its card. Tap a line to drive it.</p>`;
