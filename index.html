@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Train Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,700;1,800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: loud, happy, sure of itself: a control room run by a 7-year-old expert
    IDEA: the rail control center's big track board, handed to him
@@ -201,7 +201,7 @@ nav button[aria-current=true] svg{stroke:var(--gold)}
 body{font-family:Fredoka,system-ui,-apple-system,"Segoe UI",sans-serif}
 header{gap:8px;padding-left:10px}
 .masc-h{flex:none;display:grid;place-items:center;width:44px;height:44px}
-.masc-h svg{animation:bob 3s ease-in-out infinite}
+.masc-h svg{filter:drop-shadow(0 2px 4px #0008)}
 @keyframes bob{50%{transform:translateY(-2px) rotate(-3deg)}}
 .who{font-weight:700;font-size:19px}
 .who small{font-weight:500}
@@ -298,12 +298,35 @@ nav .nt svg{width:24px;height:24px}
 .sign{border-radius:10px}
 body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
 @media (max-width:380px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.gt{font-size:17px}.compass-opts{grid-template-columns:repeat(3,minmax(0,80px))}}
+
+/* ---- 7-9 look: sporty display type, foil cards ---- */
+#whoT{font-family:"Exo 2",Fredoka,system-ui,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:0;font-size:17px;line-height:1.05;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (max-width:420px){.clk b{font-size:19px}.clk span{font-size:12px}}
+.gt>span,.me b,.sum h2,.res h2,.dv h2,.sh-h h2,.lv-h h2,.toast b{font-family:"Exo 2",Fredoka,system-ui,sans-serif;font-style:italic;font-weight:800;letter-spacing:.005em}
+.gt>span small{font-family:Fredoka,system-ui,sans-serif;font-style:normal;font-weight:500}
+.qhead .sig{flex:none;margin-top:2px}
+.tcard{position:relative;width:200px;margin:10px auto 6px;padding:12px 12px 14px;border-radius:18px;background:linear-gradient(160deg,var(--c),#0a1130 78%);box-shadow:0 0 0 3px #e9edf7,0 0 0 6px #6d7899,0 10px 24px #000a;display:grid;justify-items:center;gap:6px;overflow:hidden;text-align:center}
+.tcard::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,#ff4fd855 47%,#41e1ff66 52%,#ffe14a55 57%,transparent 64%);animation:foil 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes foil{0%{transform:translateX(-45%)}60%,100%{transform:translateX(45%)}}
+.tcard .tc-top{width:100%;display:flex;justify-content:space-between;font:700 12px/1 Fredoka,system-ui,sans-serif;letter-spacing:.08em;color:#e9edf7}
+.tcard .tc-top b{color:var(--gold);font-size:15px;letter-spacing:0}
+.tcard .bd{box-shadow:0 0 0 3px #fff,0 6px 14px #0009;margin:8px 0 4px}
+.tcard strong{font:800 italic 18px/1.15 "Exo 2",Fredoka,system-ui,sans-serif;color:#fff}
+.tcard small{font-size:13px;color:#dfe5f5;line-height:1.3}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="tcRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#8e9abd"/><stop offset=".55" stop-color="#eef1f8"/><stop offset="1" stop-color="#5f6a8c"/></linearGradient>
+<linearGradient id="tcBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26408f"/><stop offset="1" stop-color="#091030"/></linearGradient>
+<linearGradient id="tcHolo" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#ff4fd8" stop-opacity="0"/><stop offset=".42" stop-color="#ff4fd8" stop-opacity=".22"/><stop offset=".55" stop-color="#41e1ff" stop-opacity=".26"/><stop offset=".68" stop-color="#ffe14a" stop-opacity=".2"/><stop offset=".85" stop-color="#ffe14a" stop-opacity="0"/></linearGradient>
+<linearGradient id="tcBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa4bd"/><stop offset=".45" stop-color="#f5f7fb"/><stop offset="1" stop-color="#8590ab"/></linearGradient>
+<radialGradient id="tcLamp"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#fff4b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+<clipPath id="tcClip"><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z"/></clipPath>
+</defs></svg>
 <div id="app">
 <header>
- <span class="masc-h" aria-hidden="true"><svg viewBox="0 0 48 48" width="42" height="42"><rect x="6" y="3" width="36" height="39" rx="11" fill="#e8ecf4"/><rect x="6" y="3" width="36" height="8" rx="4" fill="#ffcf3a"/><rect x="11" y="13" width="26" height="12" rx="5" fill="#22305a"/><circle cx="19" cy="19" r="3.4" fill="#fff"/><circle cx="29" cy="19" r="3.4" fill="#fff"/><circle cx="19.8" cy="19.6" r="1.6" fill="#111"/><circle cx="29.8" cy="19.6" r="1.6" fill="#111"/><path d="M18 30q6 5.5 12 0" stroke="#22305a" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="12" cy="36" r="2.8" fill="#ffe28a"/><circle cx="36" cy="36" r="2.8" fill="#ffe28a"/><rect x="11" y="42" width="8" height="4" rx="2" fill="#56617c"/><rect x="29" y="42" width="8" height="4" rx="2" fill="#56617c"/></svg></span>
+ <span class="masc-h" aria-hidden="true"><svg class="masc emb" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z" fill="url(#tcBg)"/><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z" fill="url(#tcHolo)"/><g clip-path="url(#tcClip)"><path d="M3 27h13M1 33h12M4 39h9M48 27h13M51 33h12M51 39h9" stroke="#7fe3ff" stroke-width="2.4" stroke-linecap="round"/><path d="M23 63 28.5 50M41 63 35.5 50M24.5 58h15M26.5 54h11" stroke="#8e9abd" stroke-width="1.8" stroke-linecap="round"/><circle cx="23.5" cy="43" r="8" fill="url(#tcLamp)"/><circle cx="40.5" cy="43" r="8" fill="url(#tcLamp)"/><path d="M20 18.5Q20 13 25.5 13h13Q44 13 44 18.5L45.6 46q0 3-3 3H21.4q-3 0-3-3Z" fill="url(#tcBody)" stroke="#091030" stroke-width="1.6" stroke-linejoin="round"/><rect x="25" y="15.3" width="14" height="4.4" rx="1.2" fill="#091030"/><rect x="26.6" y="16.6" width="10.8" height="1.8" rx=".9" fill="#ffb23f"/><path d="M21.6 22h20.8l.8 11H20.8Z" fill="#0f1b42"/><path d="M24.4 22h5.2l-5 11h-3.6Z" fill="#6f9bff" opacity=".5"/><rect x="19.4" y="35.6" width="25.2" height="3.4" fill="#ffcf3a"/><circle cx="23.6" cy="43" r="2.5" fill="#fff"/><circle cx="40.4" cy="43" r="2.5" fill="#fff"/><rect x="21.2" y="46.4" width="21.6" height="2.6" rx="1" fill="#091030"/></g><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z" fill="none" stroke="url(#tcRim)" stroke-width="3.4" stroke-linejoin="round"/></svg></span>
  <button class="who" id="who" aria-label="Change name"><span id="whoT">Train Control</span><small id="whoS">Tap to add your name</small></button>
  <div class="clk"><b id="clock">--:--</b><span><i></i><span id="count" style="display:inline">loading…</span></span></div>
  <button class="ib" id="info" aria-label="Grown-ups corner"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 20c.2-2.4 1.4-4.3 3.5-4.3 1.9 0 3 1.7 3 4.3"/></svg></button>
@@ -438,7 +461,7 @@ function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1'
 function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
 
 /* ---------- header ---------- */
-function setName(){$('#whoT').textContent=name?name+"'s Train Control":'Train Control';const rk=rankOf(PROG.stars).name;$('#whoS').textContent=(name?'':'Tap to add your name · ')+'★ '+PROG.stars+' · '+rk}
+function setName(){$('#whoT').textContent='Train Control';const rk=rankOf(PROG.stars).name;$('#whoS').textContent=(name?name+' · ':'Tap to add your name · ')+'★ '+PROG.stars+' · '+rk}
 $('#who').onclick=()=>{$('#nm').value=name;$('#dlg').hidden=false;setTimeout(()=>$('#nm').focus(),50)};
 $('#dlgF').onsubmit=e=>{e.preventDefault();name=$('#nm').value.trim().slice(0,16);store.set('tc-name',name);setName();$('#dlg').hidden=true};
 $('#dlg').onclick=e=>{if(e.target.id==='dlg')$('#dlg').hidden=true};
@@ -626,8 +649,8 @@ function addStars(n){const b=rankOf(PROG.stars).name;PROG.stars+=n;saveProg();se
 function toast(t){const el=document.createElement('div');el.className='toast';el.innerHTML=mascot('happy',44)+`<b>${esc(t)}</b>`;document.body.appendChild(el);say(t);setTimeout(()=>el.remove(),3400)}
 const calm=()=>PROG.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
 function applyCalm(){document.body.classList.toggle('calm',!!PROG.calm)}
-function mascot(mood,sz){sz=sz||40;const m=mood==='happy'?'<path d="M18 30q6 5.5 12 0" stroke="#22305a" stroke-width="2.6" fill="none" stroke-linecap="round"/>':mood==='think'?'<circle cx="24" cy="31" r="2.6" fill="#22305a"/>':'<path d="M19 31h10" stroke="#22305a" stroke-width="2.6" stroke-linecap="round"/>';
- return `<svg class="masc" viewBox="0 0 48 48" width="${sz}" height="${sz}" aria-hidden="true"><rect x="6" y="3" width="36" height="39" rx="11" fill="#e8ecf4"/><rect x="6" y="3" width="36" height="8" rx="4" fill="#ffcf3a"/><rect x="11" y="13" width="26" height="12" rx="5" fill="#22305a"/><circle cx="19" cy="19" r="3.4" fill="#fff"/><circle cx="29" cy="19" r="3.4" fill="#fff"/><circle cx="19.8" cy="19.6" r="1.6" fill="#111"/><circle cx="29.8" cy="19.6" r="1.6" fill="#111"/>${m}<circle cx="12" cy="36" r="2.8" fill="#ffe28a"/><circle cx="36" cy="36" r="2.8" fill="#ffe28a"/><rect x="11" y="42" width="8" height="4" rx="2" fill="#56617c"/><rect x="29" y="42" width="8" height="4" rx="2" fill="#56617c"/></svg>`}
+function mascot(mood,sz){sz=sz||40;return `<svg class="masc emb" viewBox="0 0 64 64" width="${sz}" height="${sz}" aria-hidden="true"><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z" fill="url(#tcBg)"/><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z" fill="url(#tcHolo)"/><g clip-path="url(#tcClip)"><path d="M3 27h13M1 33h12M4 39h9M48 27h13M51 33h12M51 39h9" stroke="#7fe3ff" stroke-width="2.4" stroke-linecap="round"/><path d="M23 63 28.5 50M41 63 35.5 50M24.5 58h15M26.5 54h11" stroke="#8e9abd" stroke-width="1.8" stroke-linecap="round"/><circle cx="23.5" cy="43" r="8" fill="url(#tcLamp)"/><circle cx="40.5" cy="43" r="8" fill="url(#tcLamp)"/><path d="M20 18.5Q20 13 25.5 13h13Q44 13 44 18.5L45.6 46q0 3-3 3H21.4q-3 0-3-3Z" fill="url(#tcBody)" stroke="#091030" stroke-width="1.6" stroke-linejoin="round"/><rect x="25" y="15.3" width="14" height="4.4" rx="1.2" fill="#091030"/><rect x="26.6" y="16.6" width="10.8" height="1.8" rx=".9" fill="#ffb23f"/><path d="M21.6 22h20.8l.8 11H20.8Z" fill="#0f1b42"/><path d="M24.4 22h5.2l-5 11h-3.6Z" fill="#6f9bff" opacity=".5"/><rect x="19.4" y="35.6" width="25.2" height="3.4" fill="#ffcf3a"/><circle cx="23.6" cy="43" r="2.5" fill="#fff"/><circle cx="40.4" cy="43" r="2.5" fill="#fff"/><rect x="21.2" y="46.4" width="21.6" height="2.6" rx="1" fill="#091030"/></g><path d="M32 2.5 58.5 10v24.5C58.5 50 46 58.5 32 62 18 58.5 5.5 50 5.5 34.5V10Z" fill="none" stroke="url(#tcRim)" stroke-width="3.4" stroke-linejoin="round"/></svg>`}
+function signalSVG(st,sz){sz=sz||46;const L=[[14,"#ff4b4b",0],[29,"#ffc21a",st==="wait"],[44,"#2fe07c",st==="go"]];return `<svg class="masc sig" viewBox="0 0 40 64" width="${Math.round(sz*40/64)}" height="${sz}" aria-hidden="true"><rect x="5" y="2" width="30" height="54" rx="9" fill="#0b1026" stroke="url(#tcRim)" stroke-width="2.6"/><rect x="17.5" y="56" width="5" height="8" fill="#5f6a8c"/>${L.map(([y,c,on])=>`<circle cx="20" cy="${y}" r="7.2" fill="${on?c:"#1d2546"}"/>${on?`<circle cx="20" cy="${y}" r="11" fill="${c}" opacity=".25"/>`:""}`).join("")}</svg>`}
 const softBuzz=()=>tone([[220,0,.18]],'triangle',.12);
 
 /* ---------- helpers for the learning games ---------- */
@@ -737,7 +760,7 @@ function renderQ(){const q=RND.q;let ops;
  else if(q.compass)ops=`<div class="compass-opts${q.compass[0]?' c8':''}">${q.compass.map((k,i)=>k?`<button class="op" data-i="${i}" aria-label="${DIRW[k]}">${k}</button>`:i===4?`<span class="mid">${roseSVG(54)}</span>`:'<span></span>').join('')}</div>`;
  else ops=`<div class="${q.grid?'ops4':'opts'}">${q.opts.map((o,i)=>`<button class="op" data-i="${i}" aria-label="${esc(o.s)}">${o.h}</button>`).join('')}</div>`;
  $('#qz').innerHTML=`<div class="rtop"><button class="back" id="qback">‹ Games</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div><span class="pill">★ <b>${RND.stars}</b></span></div>
- <div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${mascot(RND.done?'happy':'think',46)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden><button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':'Next'} ›</button></div></div>`;
+ <div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(RND.done?'go':'wait',50)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden><button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':'Next'} ›</button></div></div>`;
  $('#qback').onclick=()=>{hush();RND.on=false;renderGames()};
  $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(q.say);SOUND=w};
  $('#nextQ').onclick=()=>{hush();RND.i++;if(RND.i>=10)renderSummary();else newQ()};
@@ -746,7 +769,7 @@ function renderQ(){const q=RND.q;let ops;
  else document.querySelectorAll('#qz .op').forEach(b=>b.onclick=()=>{if(RND.done)return;const o=q.opts[+b.dataset.i];RND.tries++;
   if(o.ok){b.classList.add('ok');finish(RND.tries===1)}else{b.classList.add('no');b.disabled=true;softBuzz();const fb=$('#fb');fb.className='fb no';fb.innerHTML=`<span>${pick(['Almost! Try another one.','Not that one. Try again!','Good try! Pick another.'])}</span>`}})}
 function finish(first){RND.done=true;RND.res[RND.i]=first;const q=RND.q,st=first?PROG.level:0;if(st){RND.stars+=st;RND.first++;addStars(st);yay();if(!calm()&&Math.random()<.4)confetti()}else chime();
- document.querySelectorAll('#qz .op').forEach(x=>x.disabled=true);const m=$('.qhead .masc');if(m)m.outerHTML=mascot('happy',46);
+ document.querySelectorAll('#qz .op').forEach(x=>x.disabled=true);const m=$('.qhead .masc');if(m)m.outerHTML=signalSVG('go',50);
  const fb=$('#fb');fb.className='fb '+(first||!q.multi?'ok':'no');fb.innerHTML=first?`${pick(['Yes!','Correct!','You got it!','Nailed it!','Expert move!'])} <span class="star-pop">${'★'.repeat(st)}</span>`:q.multi?'Good try!':'You got it!';
  $('#ex').innerHTML=`<p class="expl">${esc(q.explain)}${q.explainB?q.explainB.map(r=>badge(r==='S'?'GS':r,26)).join(' '):''}</p>`;
  $('#nextRow').hidden=false;document.querySelector('.rtop .pill b').textContent=RND.stars;const d=document.querySelectorAll('.dots i')[RND.i];if(d)d.className=first?'ok':'tr';
@@ -762,14 +785,14 @@ const DR={r:store.get('tc-drive',null),run:null};
 function renderDrive(){const el=$('#dv');
  if(DR.run)return renderCab();
  const rs=ORDER.filter(r=>LINES[r]&&r!=='Z');
- const got=rs.filter(r=>PROG.lines.includes(r)).length;let html=`<div class="me">${mascot('happy',52)}<div style="flex:1"><b>Drive a train</b><div class="dim">Pick a line. Call out every stop in order. Finish a line to win its sticker!</div></div></div><p class="sub" style="margin-top:14px">Sticker book: <b class="gold">${got} of ${rs.length}</b> lines</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" class="${PROG.lines.includes(r)?'got':''}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', sticker won':''}">${badge(r,44)}</button>`).join('')}</div>`;
+ const got=rs.filter(r=>PROG.lines.includes(r)).length;let html=`<div class="me">${mascot('happy',52)}<div style="flex:1"><b>Drive a train</b><div class="dim">Pick a line. Call out every stop in order. Finish a line to win its collector card!</div></div></div><p class="sub" style="margin-top:14px">Card collection: <b class="gold">${got} of ${rs.length}</b> lines</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" class="${PROG.lines.includes(r)?'got':''}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', card collected':''}">${badge(r,44)}</button>`).join('')}</div>`;
  if(DR.r){const ps=[...variants(DR.r,'0'),...variants(DR.r,'1')];html+=`<p class="sub" style="margin-top:18px">Which way?</p><div class="dirs">${ps.map(pi=>`<button class="op" data-p="${pi}">${badge(DR.r,34)}<span>${esc(gname(GOF[PAT[pi].st[0]]))} → <b>${esc(dest(PAT[pi]))}</b></span></button>`).join('')}</div>`}
  el.innerHTML=html;
  $('#lg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);renderDrive();const d=$('.dirs');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})};
  el.querySelectorAll('.dirs .op').forEach(b=>b.onclick=()=>startRun(+b.dataset.p))}
 function startRun(pi){DR.run={pi,i:0,miss:0,t0:Date.now(),busy:false};hush();chime();const P=PAT[pi];say(`This is ${spoken(gname(GOF[P.st[0]]))}. This is ${art(P.r)} ${sayName(P.r)} train to ${spoken(dest(P))}.`);renderCab()}
 function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.style.setProperty('--lc',lc(P.r));
- if(R.i>=n-1){const secs=Math.round((Date.now()-R.t0)/1000);el.innerHTML=`<div class="res">${R.sticker?'<p class="gold big2">New sticker!</p>':''}<div class="stk">${badge(P.rb,96)}</div><h2>Last stop!</h2><p class="big2"><b class="gold">+5 ★</b></p><p class="sub">You drove the ${esc(sayName(P.r))} from ${esc(gname(GOF[P.st[0]]))} to ${esc(dest(P))}.</p><div class="stats"><span class="pill">Stops <b>${n-1}</b></span><span class="pill">Oopses <b>${R.miss}</b></span><span class="pill">Time <b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></span></div><div class="row" style="justify-content:center"><button class="btn go" id="back">Drive back</button><button class="btn" id="pickL">Pick another line</button></div></div>`;
+ if(R.i>=n-1){const secs=Math.round((Date.now()-R.t0)/1000);el.innerHTML=`<div class="res">${R.sticker?'<p class="gold big2">New card!</p>':''}<div class="tcard" style="--c:${lc(P.rb)}"><div class="tc-top"><span>LINE CARD</span><b>${'★'.repeat(n>=40?3:n>=25?2:1)}</b></div>${badge(P.rb,84)}<strong>${esc(RT[P.rb][3])}</strong><small>${n} stations<br>${esc(gname(GOF[P.st[0]]))} to ${esc(dest(P))}</small></div><h2>Last stop!</h2><p class="big2"><b class="gold">+5 ★</b></p><p class="sub">You drove the ${esc(sayName(P.r))} from ${esc(gname(GOF[P.st[0]]))} to ${esc(dest(P))}.</p><div class="stats"><span class="pill">Stops <b>${n-1}</b></span><span class="pill">Oopses <b>${R.miss}</b></span><span class="pill">Time <b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></span></div><div class="row" style="justify-content:center"><button class="btn go" id="back">Drive back</button><button class="btn" id="pickL">Pick another line</button></div></div>`;
   $('#back').onclick=()=>{const g0=GOF[P.st[n-1]];const opp=variants(P.rb,String(1-P.d)).find(p=>GOF[PAT[p].st[0]]===g0)??variants(P.rb,String(1-P.d))[0];startRun(opp)};
   $('#pickL').onclick=()=>{DR.run=null;renderDrive()};return}
  if(!R.opts)R.opts=nextOptions(P.rb,String(P.d),R.pi,R.i,2,PROG.level===1);
