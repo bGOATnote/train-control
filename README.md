@@ -8,8 +8,14 @@ A live NYC subway game for a young subway expert. Every train in the system, mov
 
 - **Live map**: every subway line, with every train as a moving dot. Tap a train for its destination, next stop, minutes away, and track. Tap "Follow this train" to ride along. Tap a line button to show only that line. Gold dots mark lines with a service change right now.
 - **Lines**: one line as a two-track strip (uptown and downtown) with live trains moving along it, transfers at each station, and the next arrivals at any station.
-- **Quiz**: "Who stops here?", "What's next?", "Mystery line" and "End of the line", with points and a best streak.
-- **Drive**: call out every stop on a line in order, with spoken announcements.
+- **Games**: three levels (Easy, age 7; Medium, age 8; Expert, age 9+), played in rounds of 10.
+  - Subway games: Who stops here?, What's next?, Mystery line, End of the line.
+  - Learning games built on his subway knowledge: Train clock (time to 5 minutes, a.m./p.m., elapsed time from real arrival and ride times; 2.MD.C.7, 3.MD.A.1), Which way? (compass rose and cardinal and intermediate directions on a real route map), Uptown numbers (comparing 2- and 3-digit numbers; 2.NBT.A.4), Count the stops, and Train graph (bar graphs of trains running right now; 2.MD.D.10, 3.MD.B.3).
+  - Stars for first tries, ranks from Rider to Rail Control Chief, gentle retries, every question can be read aloud.
+- **Drive**: call out every stop on a line in order, with spoken announcements. Finishing a line wins its sticker.
+- **Grown-ups corner**: read-aloud, sound, calm mode (less motion) and level settings, plus what each game practices.
+
+Design follows the American Academy of Pediatrics' guidance on child-centered digital design: no ads, accounts, purchases or data collection, no countdown timers or "come back" prompts, and rounds that end at a natural stopping point.
 
 ## How it works
 

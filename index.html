@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Train Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: loud, happy, sure of itself: a control room run by a 7-year-old expert
    IDEA: the rail control center's big track board, handed to him
    PICTURE: the working board itself: the live map and line strips with trains gliding along
-   COLOUR and TYPE: night board #0e1116 in both themes, the lines' own colours, white; Figtree 800/900
+   COLOUR and TYPE: night board #111a33 in both themes, the lines' own colours, white; Fredoka 800/900
    LAYOUT: slim top bar (name, NYC clock, trains running), the board fills the screen, big tab bar */
-:root{color-scheme:dark;--bg:#0e1116;--pn:#171b24;--pn2:#222836;--ln:#2c3342;--ink:#f5f7fb;--dim:#a3abbc;--ok:#2fd27a;--no:#ff5a5f;--gold:#ffcf3a}
+:root{color-scheme:dark;--bg:#111a33;--pn:#1b2547;--pn2:#26335c;--ln:#34437a;--ink:#f5f7fb;--dim:#a3abbc;--ok:#2fd27a;--no:#ff5a5f;--gold:#ffcf3a}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Fredoka,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top)}
@@ -48,7 +48,7 @@ nav button[aria-current=true] svg{stroke:var(--gold)}
 .ch[aria-pressed=true]{background:var(--pn2);box-shadow:inset 0 0 0 2px #ffffff40}
 .all{padding:0 14px;background:var(--pn2);border-radius:12px;height:34px;display:grid;place-items:center}
 /* map */
-#mapv .chips{position:absolute;top:0;left:0;right:0;z-index:3;background:linear-gradient(#0e1116f0 70%,#0e111600)}
+#mapv .chips{position:absolute;top:0;left:0;right:0;z-index:3;background:linear-gradient(#111a33f0 70%,#111a3300)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .zoom{position:absolute;right:10px;top:72px;display:grid;gap:8px;z-index:3}
 .zoom button{width:46px;height:46px;border-radius:14px;background:var(--pn);border:1px solid var(--ln);font-size:24px;font-weight:800;display:grid;place-items:center}
@@ -160,7 +160,7 @@ nav button[aria-current=true] svg{stroke:var(--gold)}
 .prog i.now{width:26px;height:26px;background:#fff;box-shadow:0 0 0 4px var(--lc)}
 .prog i.now::before{top:8px}
 .res{text-align:center;padding:10px 0}
-.scene{position:relative;height:96px;margin:14px -16px 0;overflow:hidden;background:linear-gradient(#0e1116 0 62%,#3a3f4a 62% 66%,#1c2029 66% 100%)}
+.scene{position:relative;height:96px;margin:14px -16px 0;overflow:hidden;background:linear-gradient(#111a33 0 62%,#3a3f4a 62% 66%,#1c2029 66% 100%)}
 .scene::after{content:"";position:absolute;left:0;right:0;bottom:22px;height:3px;background:repeating-linear-gradient(90deg,#596071 0 18px,transparent 18px 30px)}
 .car{position:absolute;left:50%;bottom:24px;width:300px;margin-left:-150px;transition:transform 1.2s cubic-bezier(.55,0,.9,.6)}
 .car.go{transform:translateX(120vw)}
@@ -196,21 +196,125 @@ nav button[aria-current=true] svg{stroke:var(--gold)}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.tn,.car{transition:none}.car.in{animation:none}.sheet,.op.no,.clk i{animation:none}#cf{display:none}}
 @media (min-width:700px){.who{font-size:22px}}
+
+/* ---- kid redesign ---- */
+body{font-family:Fredoka,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{gap:8px;padding-left:10px}
+.masc-h{flex:none;display:grid;place-items:center;width:44px;height:44px}
+.masc-h svg{animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2px) rotate(-3deg)}}
+.who{font-weight:700;font-size:19px}
+.who small{font-weight:500}
+.clk b{font-weight:700}
+nav{background:#0c132a}
+nav button{font-weight:600;font-size:14px;gap:4px;padding-top:7px}
+.nt{width:48px;height:34px;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 0 0 2px #ffffff26;transition:background .2s}
+nav button[aria-current=true] .nt{background:var(--tc);box-shadow:0 3px 0 #0007}
+nav button[aria-current=true] svg{stroke:#fff}
+nav .nt svg{width:24px;height:24px}
+.btn{border-radius:16px;font-weight:600;box-shadow:0 4px 0 #0006;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.btn.big{min-height:54px;font-size:18px;padding:0 22px}
+.op{border-radius:18px;font-weight:600;font-size:19px;box-shadow:0 4px 0 #0005;min-height:60px;background:var(--pn2);border-color:var(--ln)}
+.op:active{transform:translateY(2px)}
+.op.ok{box-shadow:0 4px 0 #0c5a33}
+.hint{font-size:18px;font-weight:600}
+.compass{position:absolute;left:10px;bottom:14px;width:64px;height:64px;border-radius:50%;z-index:3;padding:0;filter:drop-shadow(0 3px 6px #0009)}
+.sh-h h2,.dv h2,.lv-h h2{font-weight:700}
+.st .nm{font-weight:600}
+.tn{width:34px;height:44px}
+.tn .cv{display:grid;place-items:end center;width:34px;height:44px;padding-bottom:4px;border-radius:13px 13px 9px 9px;background:var(--c);color:var(--t);font-weight:700;font-size:17px;box-shadow:0 0 0 2.5px #fff,inset 0 -5px 0 #0003;position:relative}
+.tn .cv::before{content:"";position:absolute;left:6px;right:6px;top:6px;height:10px;border-radius:4px;background:#dff0ff}
+.tn.up::after{top:-12px}.tn.dn::after{bottom:-12px}
+.dim{color:var(--dim)}
+.gold{color:var(--gold)}
+.big2{font-size:22px;font-weight:600;margin:6px 0}
+.me{display:flex;align-items:center;gap:12px;background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:12px 14px}
+.me b{font-size:20px;font-weight:700}
+.bar{height:12px;border-radius:6px;background:var(--pn2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.lvl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.lvl button{min-height:60px;border-radius:16px;background:var(--pn);border:2px solid var(--ln);font-weight:600;font-size:16px;display:grid;place-items:center;align-content:center;line-height:1.15}
+.lvl button small{font-size:13px;color:var(--dim);font-weight:500}
+.lvl button[aria-pressed=true]{background:var(--gold);color:#1b1b1b;border-color:var(--gold)}
+.lvl button[aria-pressed=true] small{color:#3d3a2c}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.gt{min-height:118px;border-radius:22px;background:var(--c);color:var(--t);padding:14px;text-align:left;display:grid;align-content:space-between;gap:8px;box-shadow:0 6px 0 #0006;font-weight:600;font-size:19px;line-height:1.15}
+.gt:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.gt svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.gt small{display:block;font-size:14px;font-weight:500;opacity:.9;margin-top:3px}
+.gt.big{grid-column:1/-1;min-height:92px;grid-template-columns:auto 1fr;align-items:center;gap:14px;font-size:22px}
+.rtop{display:flex;align-items:center;gap:8px}
+.rtop .back{min-height:44px;padding:0 12px;border-radius:12px;background:var(--pn);font-weight:600;flex:none}
+.dots{display:flex;gap:5px;flex:1;justify-content:center;flex-wrap:wrap}
+.dots i{width:13px;height:13px;border-radius:50%;background:var(--pn2)}
+.dots i.ok{background:var(--ok)}.dots i.tr{background:#8f9cc6}.dots i.cur{background:#fff;box-shadow:0 0 0 3px #ffffff45}
+.qhead{display:flex;gap:12px;align-items:flex-start;padding-right:46px}
+.qhead .masc{flex:none}
+.qt{font-weight:600;font-size:21px;line-height:1.3;padding-right:0}
+.vis{margin-top:12px;display:grid;justify-items:center;gap:6px}
+.vis .sign{width:100%;margin:0}
+.cap{margin:0;color:var(--dim);font-size:15px;text-align:center}
+.clk2{display:flex;align-items:center;gap:16px}
+.clk2 div{display:grid;justify-items:center;gap:6px;font-size:20px}
+.compass-opts{display:grid;grid-template-columns:repeat(3,minmax(0,92px));grid-template-rows:repeat(3,72px);gap:8px;justify-content:center;margin-top:16px}
+.compass-opts .op{justify-content:center;padding:0;font-size:24px;font-weight:700;min-height:0}
+.compass-opts .mid{display:grid;place-items:center}
+.minimap{background:#0b1229;border-radius:18px;border:2px solid var(--ln);max-width:100%;height:auto}
+.bars{width:100%;display:grid;gap:10px;max-width:420px}
+.bars div{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:20px}
+.bars .b{height:28px;border-radius:8px;background:var(--c);display:block}
+.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.num{font-size:30px;font-weight:700}
+.pair{display:grid;gap:4px;width:100%;justify-items:center}
+.arrowd{font-size:26px;color:var(--dim)}
+.mini.cnt div::before{background:var(--lc)}
+.mini.cnt .st0,.mini.cnt .st1{color:var(--gold)}
+.fb{font-weight:700;font-size:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fb span{font-weight:500}
+.fb .star-pop{color:var(--gold);font-weight:700;font-size:32px;line-height:1}
+.expl{margin:8px 0 0;font-size:18px;font-weight:500;line-height:1.5;background:var(--pn2);border-radius:14px;padding:10px 14px}
+.expl .bd{vertical-align:-6px;margin:0 2px}
+.sum{text-align:center}
+.sum h2{font-size:32px;margin:6px 0}
+.sum .dots{justify-content:center}
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--gold);color:#1b1b1b;border-radius:20px;padding:8px 18px 8px 8px;display:flex;align-items:center;gap:10px;font-size:20px;z-index:40;box-shadow:0 10px 30px #000a;animation:up .3s;white-space:nowrap}
+.star-pop{display:inline-block;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.35)}}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;border-top:1px solid var(--ln);font-weight:600}
+.tg button{width:58px;height:34px;border-radius:17px;background:var(--pn2);position:relative;flex:none;box-shadow:inset 0 0 0 2px var(--ln)}
+.tg button::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.tg button[aria-pressed=true]{background:var(--ok);box-shadow:none}
+.tg button[aria-pressed=true]::after{left:28px}
+.pc h3{margin:18px 0 6px;font-size:18px;font-weight:700}
+.pc ul{margin:0;padding-left:20px;line-height:1.5}
+.pc li{margin:5px 0}
+.lgrid button{position:relative}
+.lgrid button.got{box-shadow:inset 0 0 0 3px var(--gold)}
+.lgrid button.got::after{content:"★";position:absolute;top:3px;right:7px;color:var(--gold);font-size:17px}
+.stk{display:grid;place-items:center;margin:8px auto;width:136px;height:136px;border-radius:50%;background:radial-gradient(#ffe9a6,#ffcf3a);box-shadow:0 6px 0 #0006}
+.stk .bd{box-shadow:0 0 0 4px #fff}
+.card{border-radius:26px}
+.sign{border-radius:10px}
+body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
+@media (max-width:380px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.gt{font-size:17px}.compass-opts{grid-template-columns:repeat(3,minmax(0,80px))}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
- <button class="who" id="who" aria-label="Change name"><span id="whoT">Train Control</span><small>Tap to put your name here</small></button>
+ <span class="masc-h" aria-hidden="true"><svg viewBox="0 0 48 48" width="42" height="42"><rect x="6" y="3" width="36" height="39" rx="11" fill="#e8ecf4"/><rect x="6" y="3" width="36" height="8" rx="4" fill="#ffcf3a"/><rect x="11" y="13" width="26" height="12" rx="5" fill="#22305a"/><circle cx="19" cy="19" r="3.4" fill="#fff"/><circle cx="29" cy="19" r="3.4" fill="#fff"/><circle cx="19.8" cy="19.6" r="1.6" fill="#111"/><circle cx="29.8" cy="19.6" r="1.6" fill="#111"/><path d="M18 30q6 5.5 12 0" stroke="#22305a" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="12" cy="36" r="2.8" fill="#ffe28a"/><circle cx="36" cy="36" r="2.8" fill="#ffe28a"/><rect x="11" y="42" width="8" height="4" rx="2" fill="#56617c"/><rect x="29" y="42" width="8" height="4" rx="2" fill="#56617c"/></svg></span>
+ <button class="who" id="who" aria-label="Change name"><span id="whoT">Train Control</span><small id="whoS">Tap to add your name</small></button>
  <div class="clk"><b id="clock">--:--</b><span><i></i><span id="count" style="display:inline">loading…</span></span></div>
- <button class="ib" id="info" aria-label="About this game">i</button>
+ <button class="ib" id="info" aria-label="Grown-ups corner"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 20c.2-2.4 1.4-4.3 3.5-4.3 1.9 0 3 1.7 3 4.3"/></svg></button>
 </header>
 <main>
  <section class="view on" id="mapv" aria-label="Live map">
   <div class="chips" id="mapChips"></div>
   <canvas id="cv" aria-label="Map of every subway line with moving trains"></canvas>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Whole city" style="font-size:15px">All</button></div>
-  <div class="hint" id="hint">Tap any train to see where it's going</div>
+  <div class="hint" id="hint">Tap any train!</div>
+  <button class="compass" id="cmp" aria-label="Compass: north is up"><svg viewBox="-34 -34 68 68" width="64" height="64"><circle r="32" fill="#111a33" stroke="#ffffff66" stroke-width="2"/><path d="M0,-24 L6,0 L0,24 L-6,0Z" fill="#fff"/><path d="M-24,0 L0,-6 L24,0 L0,6Z" fill="#9fb0d8"/><path d="M0,-24 L6,0 L-6,0Z" fill="#ff5a5f"/><g font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="9" fill="#fff" text-anchor="middle"><text y="-25.5">N</text><text y="31">S</text><text x="28.5" y="3">E</text><text x="-28.5" y="3">W</text></g></svg></button>
  </section>
  <section class="view" id="linev" aria-label="Line view">
   <div class="lv-top"><div class="chips" id="lineChips"></div><div id="lvHead"></div></div>
@@ -222,10 +326,10 @@ nav button[aria-current=true] svg{stroke:var(--gold)}
  <div class="load" id="load" style="position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9">Loading every train in New York…</div>
 </main>
 <nav>
- <button data-v="mapv" aria-current="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>Live map</button>
- <button data-v="linev"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><rect x="8" y="4" width="8" height="5" rx="2"/><circle cx="12" cy="14" r="2"/><circle cx="12" cy="19.5" r="2"/></svg>Lines</button>
- <button data-v="quizv"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>Quiz</button>
- <button data-v="drivev"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8 21l2-4m6 4-2-4"/><circle cx="9" cy="13.5" r=".6"/><circle cx="15" cy="13.5" r=".6"/></svg>Drive</button>
+ <button data-v="mapv" aria-current="true"><span class="nt" style="--tc:#0a5cff"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg></span>Map</button>
+ <button data-v="linev"><span class="nt" style="--tc:#ff6319"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><rect x="8" y="4" width="8" height="5" rx="2"/><circle cx="12" cy="14" r="2"/><circle cx="12" cy="19.5" r="2"/></svg></span>Lines</button>
+ <button data-v="quizv"><span class="nt" style="--tc:#b933ad"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg></span>Games</button>
+ <button data-v="drivev"><span class="nt" style="--tc:#00933c"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8 21l2-4m6 4-2-4"/><circle cx="9" cy="13.5" r=".6"/><circle cx="15" cy="13.5" r=".6"/></svg></span>Drive</button>
 </nav>
 </div>
 <div class="dlg" id="dlg" hidden><form id="dlgF"><label for="nm">Who's running the trains?</label><input id="nm" maxlength="16" autocomplete="off" placeholder="First name"><p>It shows at the top and in the train announcements.</p><button class="btn go" type="submit">Save</button></form></div>
@@ -326,7 +430,7 @@ function init(d){
  GROUPS.forEach((g,i)=>{g.rs=ORDER.filter(r=>g.rs.has(r));if(!CXG.has(g.cx))CXG.set(g.cx,[]);CXG.get(g.cx).push(i)});
  for(const r of ORDER)if(d.can[r]){LINES[r]=variants(r,'0');LSET[r]=new Set(LINES[r].flatMap(pi=>PAT[pi].st))}
  ST.forEach((x,i)=>SIDX.set(x.id,i));
- setName();buildChips();fitMap();renderLine();renderQuiz(true);renderDrive();
+ applyCalm();setName();buildChips();fitMap();renderLine();renderGames();renderDrive();
  $('#load').remove();tick();setInterval(tick,1000);requestAnimationFrame(loop);
  poll(true);
 }
@@ -334,7 +438,7 @@ function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1'
 function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
 
 /* ---------- header ---------- */
-function setName(){$('#whoT').textContent=name?name+"'s Train Control":'Train Control';$('#who small').textContent=name?'Every train, right now':'Tap to add your name'}
+function setName(){$('#whoT').textContent=name?name+"'s Train Control":'Train Control';const rk=rankOf(PROG.stars).name;$('#whoS').textContent=(name?'':'Tap to add your name · ')+'★ '+PROG.stars+' · '+rk}
 $('#who').onclick=()=>{$('#nm').value=name;$('#dlg').hidden=false;setTimeout(()=>$('#nm').focus(),50)};
 $('#dlgF').onsubmit=e=>{e.preventDefault();name=$('#nm').value.trim().slice(0,16);store.set('tc-name',name);setName();$('#dlg').hidden=true};
 $('#dlg').onclick=e=>{if(e.target.id==='dlg')$('#dlg').hidden=true};
@@ -373,17 +477,19 @@ function drawMap(){
  const order=Object.keys(LINES).sort((a,b)=>(a===F)-(b===F));
  for(const r of order){cx.globalAlpha=F&&F!==r?.16:1;cx.strokeStyle=lc(r);cx.lineWidth=lw;for(const pi of LINES[r]){cx.beginPath();PAT[pi].st.forEach((s,k)=>{const x=wx(ST[s])*S+TX,y=wy(ST[s])*S+TY;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}}
  cx.globalAlpha=1;MAP.stp=[];
- if(z>1.5){const seen=new Set(),rr=Math.min(6,1.6+z*.35);cx.lineWidth=1.8;cx.font=`800 ${z>5?14:12}px Figtree,system-ui,sans-serif`;
-  ST.forEach((s,i)=>{const x=wx(s)*S+TX,y=wy(s)*S+TY;if(x<-40||y<-20||x>W+40||y>H+20)return;const g=GOF[i];if(F&&!LSET[F].has(i))return;MAP.stp.push([x,y,g]);cx.fillStyle='#0e1116';cx.strokeStyle='#fff';cx.beginPath();cx.arc(x,y,rr,0,7);cx.fill();cx.stroke();if(z>3.2&&!seen.has(g)){seen.add(g);cx.fillStyle='#0e1116';cx.lineWidth=4;cx.strokeStyle='#0e1116';cx.strokeText(s.name,x+rr+5,y+4);cx.fillStyle='#e9edf5';cx.fillText(s.name,x+rr+5,y+4);cx.lineWidth=1.8}})}
+ if(z>1.5){const seen=new Set(),rr=Math.min(6,1.6+z*.35);cx.lineWidth=1.8;cx.font=`800 ${z>5?14:12}px Fredoka,system-ui,sans-serif`;
+  ST.forEach((s,i)=>{const x=wx(s)*S+TX,y=wy(s)*S+TY;if(x<-40||y<-20||x>W+40||y>H+20)return;const g=GOF[i];if(F&&!LSET[F].has(i))return;MAP.stp.push([x,y,g]);cx.fillStyle='#111a33';cx.strokeStyle='#fff';cx.beginPath();cx.arc(x,y,rr,0,7);cx.fill();cx.stroke();if(z>3.2&&!seen.has(g)){seen.add(g);cx.fillStyle='#111a33';cx.lineWidth=4;cx.strokeStyle='#111a33';cx.strokeText(s.name,x+rr+5,y+4);cx.fillStyle='#e9edf5';cx.fillText(s.name,x+rr+5,y+4);cx.lineWidth=1.8}})}
  const TT=trainsNow();MAP.pts=[];let sel=null;
  const R=Math.max(4.5,Math.min(13,3.6*Math.sqrt(z)));
  for(const T of TT){if(F&&T.rb!==F)continue;const a=ST[T.prev],b=ST[T.next];
   const ax=wx(a),ay=wy(a),bx=wx(b),by=wy(b);let X=(ax+(bx-ax)*T.f)*S+TX,Y=(ay+(by-ay)*T.f)*S+TY;const dx=bx-ax,dy=by-ay,Ln=Math.hypot(dx,dy);if(Ln>0){const o=lw*.9;X+=-dy/Ln*o;Y+=dx/Ln*o}
-  if(T.id===MAP.sel)sel=[X,Y,T];if(X<-20||Y<-20||X>W+20||Y>H+20)continue;MAP.pts.push([X,Y,T])}
+  if(T.id===MAP.sel)sel=[X,Y,T];if(X<-20||Y<-20||X>W+20||Y>H+20)continue;MAP.pts.push([X,Y,T,Ln>0?Math.atan2(dy,dx):(T.d===0?-Math.PI/2:Math.PI/2)])}
  if(MAP.follow&&sel){MAP.tx+=W/2-sel[0];MAP.ty+=H*(SH?.32:.5)-sel[1]}
- for(const[X,Y,T]of MAP.pts){const x=RT[T.rb];cx.fillStyle='#'+x[1];cx.strokeStyle='#fff';cx.lineWidth=R>8?2.2:1.6;
-  if(R>=9){const h=R*2;rr(X-R,Y-R,h,h,R*.5);cx.fill();cx.stroke();cx.fillStyle='#'+x[2];cx.font=`900 ${Math.round(R*1.1)}px Figtree,system-ui,sans-serif`;cx.textAlign='center';cx.fillText(T.rb==='SI'?'SIR':x[0],X,Y+R*.4);cx.textAlign='start'}
-  else{cx.beginPath();cx.arc(X,Y,R,0,7);cx.fill();cx.stroke()}}
+ for(const[X,Y,T,ang]of MAP.pts){const x=RT[T.rb];cx.fillStyle='#'+x[1];cx.strokeStyle='#fff';
+  if(R<6.5){cx.lineWidth=1.6;cx.beginPath();cx.arc(X,Y,R,0,7);cx.fill();cx.stroke();continue}
+  const Lc=R*2.8,Wc=R*1.6;cx.save();cx.translate(X,Y);cx.rotate(ang);cx.lineWidth=2;rr(-Lc/2,-Wc/2,Lc,Wc,Wc*.42);cx.fill();cx.stroke();
+  cx.fillStyle='#dff0ff';for(const f of[-.28,0,.28]){rr(f*Lc-Wc*.16,-Wc*.3,Wc*.32,Wc*.32,2);cx.fill()}cx.fillStyle='#ffe28a';cx.beginPath();cx.arc(Lc/2-2.5,0,Math.max(1.6,R*.18),0,7);cx.fill();cx.restore();
+  if(R>=9.5){const bs=R*1.2;cx.fillStyle='#'+x[1];rr(X-bs/2,Y-bs/2,bs,bs,bs*.3);cx.fill();cx.fillStyle='#'+x[2];cx.font=`700 ${Math.round(R*1.05)}px Fredoka,system-ui,sans-serif`;cx.textAlign='center';cx.fillText(T.rb==='SI'?'SIR':x[0],X,Y+R*.38);cx.textAlign='start'}}
  if(sel){const[X,Y]=sel;cx.strokeStyle='#ffcf3a';cx.lineWidth=3;cx.beginPath();cx.arc(X,Y,R+7,0,7);cx.stroke()}
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
@@ -405,6 +511,7 @@ function tap(x,y){let best=null,bd=26;for(const p of MAP.pts){const d=Math.hypot
  let bs=null;bd=20;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}
  if(bs){openSheet({type:'stn',g:bs[2]});return}
  MAP.sel=null;MAP.follow=false;closeSheet();dirty=true}
+$('#cmp').onclick=()=>{hush();const w=SOUND;SOUND=true;say('North is up. South is down. East is to the right. West is to the left.');SOUND=w};
 $('#zin').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.6);
 $('#zout').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1/1.6);
 $('#zfit').onclick=()=>{MAP.follow=false;if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();dirty=true};
@@ -419,7 +526,27 @@ let shLast='';
 function setB(h){if(h!==shLast){shLast=h;$('#sheetB').innerHTML=h;return true}return false}
 function richAlert(t){return esc(t).replace(/\[([A-Z0-9]{1,3})\]/g,(m,x)=>{const y=x==='S'?'GS':x==='SIR'?'SI':routeOf(x);return y&&RT[base(y)]?badge(y,22):m}).replace(/\n+/g,'<br>')}
 function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
- if(SH.type==='info'){B.innerHTML=`<div class="sh-h"><h2>How this works</h2></div>${liveOn()?`<p><b>Live:</b> every dot is a real train, placed using the MTA's live train feed. It updates every 30 seconds.</p>`:`<p>The live train feed isn't reachable right now, so trains are placed where the timetable (${esc(D.v.split('-').slice(1,3).join(' '))} schedule) says they should be.</p>`}<p class="note">Gold dots on the line buttons mean a service change right now. Made for fun, not by the MTA. Data: MTA, under its developer terms.</p>`;return}
+ if(SH.type==='info'){const tg=(k,l,sub)=>`<div class="tg"><span>${l}${sub?`<small class="dim" style="display:block;font-weight:500">${sub}</small>`:''}</span><button data-k="${k}" aria-pressed="${k==='sound'?SOUND:!!PROG[k]}" aria-label="${l}"></button></div>`;
+  B.innerHTML=`<div class="pc"><div class="sh-h">${mascot('happy',48)}<div><h2>Grown-ups corner</h2><p>${liveOn()?'<b class="lv">LIVE</b> trains from the MTA feed, updated every 30 seconds':'Trains from the timetable (live feed not reachable right now)'}</p></div></div>
+  <h3>Settings</h3>${tg('auto','Read questions out loud','Good for early readers')}${tg('sound','Sounds and announcements')}${tg('calm','Calm mode','Less motion, no confetti')}
+  <div class="lvl" style="margin-top:12px">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
+  <h3>What the games practice</h3><ul>
+  <li><b>Train clock</b>: telling time to 5 minutes with a.m./p.m. (Easy, grade 2 standard 2.MD.C.7); minutes and elapsed time from real arrival and ride times (Medium/Expert, grade 3 standard 3.MD.A.1)</li>
+  <li><b>Which way?</b>: compass rose and north/south/east/west on a real route map; northeast, southwest and the rest at Expert (grade 2–3 map skills)</li>
+  <li><b>Uptown numbers</b>: comparing 2- and 3-digit numbers with street numbers (2.NBT.A.4)</li>
+  <li><b>Count the stops</b>: counting on, with a picture of the stops at Easy</li>
+  <li><b>Train graph</b>: reading a bar graph of trains running right now; most/fewest, how many more, how many in all (2.MD.D.10, 3.MD.B.3)</li>
+  <li><b>Subway games</b> (who stops here, what's next, mystery line, end of the line): reading station names and reasoning about his favorite system. Every question can be read aloud.</li></ul>
+  <h3>How it's built</h3><ul>
+  <li>No ads, purchases, accounts or chat. Progress stays on this device.</li>
+  <li>No countdown timers and no "come back" reminders. Games come in rounds of 10, then a natural place to stop.</li>
+  <li>A wrong answer gets a gentle "try again", never a penalty. Stars come from first tries.</li>
+  <li>Same layout every time; sound, motion and read-aloud can be turned off.</li></ul>
+  <h3>Play together</h3><ul><li>On a real ride, have him predict the next stop, then check the live map.</li><li>Ask him to explain an answer to you. Teaching it back builds the skill.</li></ul>
+  <p class="note">Data: MTA, under its developer terms. Not made or endorsed by the MTA.</p></div>`;
+  $('#sheetB').querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='sound'){SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush()}else{PROG[k]=!PROG[k];saveProg();applyCalm()}b.setAttribute('aria-pressed',k==='sound'?SOUND:!!PROG[k])});
+  $('#sheetB .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();$('#sheetB .lvl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!RND.on)renderGames()};
+  return}
  if(SH.type==='alerts'){const al=alertsFor(SH.r);B.innerHTML=`<div class="sh-h">${badge(SH.r,48)}<div><h2>Service changes</h2><p>${al.length} right now</p></div></div>${al.map(a=>`<div class="al-i">${a.type?`<small>${esc(a.type)}</small>`:''}<p>${richAlert(a.head)}</p></div>`).join('')||'<p class="then">Good service. No changes right now.</p>'}`;return}
  if(SH.type==='train'){const T=findT(SH.id);if(!T){B.innerHTML=`<div class="sh-h"><h2>That train finished its trip</h2></div><p class="then">It reached the last stop. Pick another one!</p>`;return}
   const Dt=details(T),up=Dt.up;if(!up.length){B.innerHTML='<div class="sh-h"><h2>Train is at the end of the line</h2></div>';return}
@@ -461,8 +588,8 @@ function renderLine(){
 function tickLine(force){if(view!=='linev'&&!force)return;const box=$('#trains');if(!box)return;const seen=new Set();let up=0,dn=0;
  for(const T of trainsNow()){if(T.rb!==LV.r)continue;const a=LV.rowOf.get(T.prev),b=LV.rowOf.get(T.next);if(a==null||b==null)continue;
   const y=a+(b-a)*T.f,isUp=T.d===0;isUp?up++:dn++;seen.add(T.id);let el=LV.els.get(T.id);
-  if(!el){el=document.createElement('button');el.className='tn new '+(isUp?'up':'dn');el.dataset.id=T.id;el.setAttribute('aria-label',sayName(T.r)+' train');el.innerHTML=badge(T.r,30);box.appendChild(el);LV.els.set(T.id,el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('new')))}
-  el.classList.toggle('sel',T.id===LV.sel);el.style.transform=`translate(${isUp?10:44}px,${y*ROW+ROW/2-15}px)`}
+  if(!el){el=document.createElement('button');el.className='tn new '+(isUp?'up':'dn');el.dataset.id=T.id;el.setAttribute('aria-label',sayName(T.r)+' train');{const x=RT[T.rb];el.innerHTML=`<span class="cv" style="--c:#${x[1]};--t:#${x[2]}">${esc(T.rb==='SI'?'SIR':x[0])}</span>`}box.appendChild(el);LV.els.set(T.id,el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('new')))}
+  el.classList.toggle('sel',T.id===LV.sel);el.style.transform=`translate(${isUp?9:43}px,${y*ROW+ROW/2-21}px)`}
  for(const[id,el]of LV.els)if(!seen.has(id)){el.remove();LV.els.delete(id)}
  const c=$('#lvCount');if(c)c.textContent=`${LV.rows.length} stops · ${up+dn} trains ${liveOn()&&!staleRoutes().has(LV.r)?'live':'now (timetable)'}`}
 function renderAlPill(){const el=$('#lvAl');if(!el)return;const n=alertsFor(LV.r).length;el.innerHTML=n?`<button class="alb" id="alb">${n} service change${n>1?'s':''}</button>`:'';const b=$('#alb');if(b)b.onclick=()=>openSheet({type:'alerts',r:LV.r})}
@@ -480,73 +607,172 @@ const chime=()=>tone([[740,0,.55],[587,.33,.7]]),yay=()=>tone([[523,0,.18],[659,
 function confetti(){const box=$('#cf'),cs=Object.keys(LINES).map(lc);for(let i=0;i<20;i++){const s=document.createElement('span');s.style.left=rnd(100)+'vw';s.style.background=pick(cs);s.style.animationDelay=(Math.random()*.4)+'s';box.appendChild(s);setTimeout(()=>s.remove(),2100)}}
 const listT=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1];
 
-/* ---------- quiz ---------- */
-const QZ={score:0,streak:0,best:store.get('tc-best',0),type:store.get('tc-qtype','mix'),q:null};
-const QT=[['mix','Mix it up'],['who','Who stops here?'],['next','What\'s next?'],['which','Mystery line'],['end','End of the line']];
+/* ---------- games ---------- */
 const qRoutes=()=>QR.filter(r=>D.mid.includes(r)&&D.can[r]);
 const gseq=pi=>PAT[pi].st.map(s=>GOF[s]);
 const gname=g=>GROUPS[g].name;
-function nextOptions(r,d,pi,i,need){const P=PAT[pi],g=GOF[P.st[i]],right=gname(GOF[P.st[i+1]]);const c=[];
- for(const r2 of GROUPS[g].rs){if(r2===r)continue;for(const p2 of(D.can[r2]||{})[d]||[]){const s=gseq(p2),k=s.indexOf(g);if(k>=0&&k+1<s.length)c.push(gname(s[k+1]))}}
+function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gname(GOF[P.st[i+1]]);const c=[];
+ if(!easy)for(const r2 of GROUPS[g].rs){if(r2===r)continue;for(const p2 of(D.can[r2]||{})[d]||[]){const s=gseq(p2),k=s.indexOf(g);if(k>=0&&k+1<s.length)c.push(gname(s[k+1]))}}
  if(i+2<P.st.length)c.push(gname(GOF[P.st[i+2]]));if(i>0)c.push(gname(GOF[P.st[i-1]]));
  shuffle(P.st.map(s=>gname(GOF[s]))).forEach(x=>c.push(x));
  const out=[];for(const x of c)if(x!==right&&!out.includes(x))out.push(x);
  return shuffle([right,...out.slice(0,need)]).map(x=>({t:x,ok:x===right}))}
-function makeQ(){const ty=QZ.type==='mix'?pick(['who','next','which','end','next','who']):QZ.type;const rs=qRoutes();
- if(ty==='who'){let g;do{g=rnd(GROUPS.length)}while(!GROUPS[g].rs.length||GROUPS[g].rs.includes('SI')||(GROUPS[g].rs.length<2&&Math.random()<.6));
-  const ans=[...new Set(GROUPS[g].rs.map(r=>['GS','FS','H'].includes(r)?'S':r))];return{ty,g,ans,pick:new Set()}}
- const r=pick(rs);
- if(ty==='next'){const d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi],i=rnd(P.st.length-1);return{ty,r,d,pi,i,opts:nextOptions(r,d,pi,i,3)}}
- if(ty==='which'){const pi=pick(D.can[r]['0']),s=gseq(pi);if(s.length<5)return makeQ();const i=rnd(s.length-3),seq=s.slice(i,i+4);const has=(a,b)=>{for(let k=0;k+b.length<=a.length;k++)if(b.every((x,j)=>a[k+j]===x))return true;return false};
-  const set=new Set();for(const r2 of Object.keys(D.can))for(const d of['0','1'])for(const p2 of D.can[r2][d]||[]){const s2=gseq(p2);if(has(s2,seq)||has(s2,seq.slice().reverse()))set.add(base(r2))}
-  const near=shuffle(rs.filter(x=>!set.has(x)&&seq.some(g=>GROUPS[g].rs.includes(x)))),far=shuffle(rs.filter(x=>!set.has(x)&&!near.includes(x)));
-  return{ty,r,seq,set,opts:shuffle([r,...near.slice(0,2),...far].slice(0,4))}}
- const d=pick(['0','1']),pis=D.can[r][d],pi=pick(pis),P=PAT[pi],from=gname(GOF[P.st[0]]),ok=[...new Set(pis.map(p=>dest(PAT[p])))];
+/* ---------- progress, stars, ranks ---------- */
+const PROG=Object.assign({stars:0,lines:[],level:1,calm:false,auto:false},store.get('tc-prog',{}));
+const saveProg=()=>store.set('tc-prog',PROG);
+const RANKS=[[0,'Rider'],[20,'Conductor'],[60,'Train Operator'],[120,'Dispatcher'],[250,'Rail Control Chief']];
+function rankOf(s){let i=0;for(let k=0;k<RANKS.length;k++)if(s>=RANKS[k][0])i=k;return{name:RANKS[i][1],at:RANKS[i][0],next:RANKS[i+1]||null}}
+function addStars(n){const b=rankOf(PROG.stars).name;PROG.stars+=n;saveProg();setName();const a=rankOf(PROG.stars).name;if(a!==b)setTimeout(()=>toast('New rank: '+a+'!'),900)}
+function toast(t){const el=document.createElement('div');el.className='toast';el.innerHTML=mascot('happy',44)+`<b>${esc(t)}</b>`;document.body.appendChild(el);say(t);setTimeout(()=>el.remove(),3400)}
+const calm=()=>PROG.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyCalm(){document.body.classList.toggle('calm',!!PROG.calm)}
+function mascot(mood,sz){sz=sz||40;const m=mood==='happy'?'<path d="M18 30q6 5.5 12 0" stroke="#22305a" stroke-width="2.6" fill="none" stroke-linecap="round"/>':mood==='think'?'<circle cx="24" cy="31" r="2.6" fill="#22305a"/>':'<path d="M19 31h10" stroke="#22305a" stroke-width="2.6" stroke-linecap="round"/>';
+ return `<svg class="masc" viewBox="0 0 48 48" width="${sz}" height="${sz}" aria-hidden="true"><rect x="6" y="3" width="36" height="39" rx="11" fill="#e8ecf4"/><rect x="6" y="3" width="36" height="8" rx="4" fill="#ffcf3a"/><rect x="11" y="13" width="26" height="12" rx="5" fill="#22305a"/><circle cx="19" cy="19" r="3.4" fill="#fff"/><circle cx="29" cy="19" r="3.4" fill="#fff"/><circle cx="19.8" cy="19.6" r="1.6" fill="#111"/><circle cx="29.8" cy="19.6" r="1.6" fill="#111"/>${m}<circle cx="12" cy="36" r="2.8" fill="#ffe28a"/><circle cx="36" cy="36" r="2.8" fill="#ffe28a"/><rect x="11" y="42" width="8" height="4" rx="2" fill="#56617c"/><rect x="29" y="42" width="8" height="4" rx="2" fill="#56617c"/></svg>`}
+const softBuzz=()=>tone([[220,0,.18]],'triangle',.12);
+
+/* ---------- helpers for the learning games ---------- */
+const pad2=n=>String(n).padStart(2,'0');
+function fmtT(min){min=((Math.round(min)%1440)+1440)%1440;const h=Math.floor(min/60),m=min%60;return `${(h+11)%12+1}:${pad2(m)} ${h<12?'a.m.':'p.m.'}`}
+function nowMin(){return Math.floor(ny().t/60)}
+function clockSVG(min,sz){sz=sz||150;const h=Math.floor(min/60)%12,m=min%60,ha=(h+m/60)*30*Math.PI/180,ma=m*6*Math.PI/180;let t='';
+ for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?44.5:42;t+=`<line x1="${(50+r1*Math.sin(a)).toFixed(2)}" y1="${(50-r1*Math.cos(a)).toFixed(2)}" x2="${(50+47*Math.sin(a)).toFixed(2)}" y2="${(50-47*Math.cos(a)).toFixed(2)}" stroke="#22305a" stroke-width="${i%5?.7:1.8}"/>`}
+ for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;t+=`<text x="${(50+35*Math.sin(a)).toFixed(2)}" y="${(50-35*Math.cos(a)+4.2).toFixed(2)}" text-anchor="middle" font-size="12" font-weight="700" font-family="Fredoka,system-ui,sans-serif" fill="#22305a">${i}</text>`}
+ return `<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" role="img" aria-label="Clock"><circle cx="50" cy="50" r="49" fill="#fff" stroke="#ffcf3a" stroke-width="3"/>${t}<line x1="50" y1="50" x2="${(50+21*Math.sin(ha)).toFixed(2)}" y2="${(50-21*Math.cos(ha)).toFixed(2)}" stroke="#22305a" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="50" x2="${(50+33*Math.sin(ma)).toFixed(2)}" y2="${(50-33*Math.cos(ma)).toFixed(2)}" stroke="#e6261f" stroke-width="3.2" stroke-linecap="round"/><circle cx="50" cy="50" r="3.2" fill="#22305a"/></svg>`}
+function stationArrivals(g,win){const set=new Set(GROUPS[g].m),out=[],lv=liveOn();
+ if(lv){const n=nowU();for(const Lt of LIVE.trips){const u=Lt.up;for(let i=0;i<u.length-1;i++)if(set.has(u[i].s)&&u[i].a>=n-20&&u[i].a<=n+win)out.push([u[i].a-n,Lt.r,gname(GOF[u[u.length-1].s])])}}
+ const st=lv?staleRoutes():null;if(!lv||st.size){const n=ny(),t=n.t;for(const tr of windowTrips(n,t-30,t+win)){const P=PAT[tr.p];if(lv&&!st.has(P.rb))continue;P.st.forEach((s,i)=>{if(set.has(s)&&i<P.st.length-1){const at=atStop(tr,i);if(at>=t-20&&at<=t+win)out.push([at-t,P.r,dest(P)])}})}}
+ return out.sort((a,b)=>a[0]-b[0])}
+const DIRW={N:'North',S:'South',E:'East',W:'West',NE:'Northeast',NW:'Northwest',SE:'Southeast',SW:'Southwest'};
+function heading(a,b){const dx=(ST[b].lon-ST[a].lon)*K,dy=ST[b].lat-ST[a].lat;return{dx,dy,ang:(Math.atan2(dx,dy)*180/Math.PI+360)%360}}
+function dir4(h){const ax=Math.abs(h.dx),ay=Math.abs(h.dy);if(ay>=1.7*ax)return h.dy>0?'N':'S';if(ax>=1.7*ay)return h.dx>0?'E':'W';return null}
+function dir8(h){const nm=['N','NE','E','SE','S','SW','W','NW'],k=Math.round(h.ang/45)%8,off=Math.abs(((h.ang-k*45)+540)%360-180);return off<=14?nm[k]:null}
+function miniMap(P,mode){const ids=P.st,W=240,H=220,pd=26;const xs=ids.map(i=>wx(ST[i])),ys=ids.map(i=>wy(ST[i]));const a=Math.min(...xs),b=Math.min(...ys),c=Math.max(...xs),d=Math.max(...ys);const s=Math.min((W-2*pd)/Math.max(c-a,.01),(H-2*pd)/Math.max(d-b,.01));const ox=(W-(c-a)*s)/2,oy=(H-(d-b)*s)/2;
+ const pt=i=>[(wx(ST[i])-a)*s+ox,(wy(ST[i])-b)*s+oy];const pts=ids.map(pt);const col=lc(P.r);let arrows='';
+ if(mode==='arrow')for(const f of[.3,.6,.85]){const k=Math.min(pts.length-2,Math.floor(f*(pts.length-1)));const[x1,y1]=pts[k],[x2,y2]=pts[k+1];const an=Math.atan2(y2-y1,x2-x1)*180/Math.PI;arrows+=`<g transform="translate(${((x1+x2)/2).toFixed(1)},${((y1+y2)/2).toFixed(1)}) rotate(${an.toFixed(1)})"><path d="M-7,-8 L7,0 L-7,8 Z" fill="#fff" stroke="#0c1430" stroke-width="1.5"/></g>`}
+ const[sx,sy]=pts[0],[ex,ey]=pts[pts.length-1];
+ return `<svg class="minimap" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Map of the route"><polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${arrows}<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="8" fill="#fff" stroke="#0c1430" stroke-width="2"/><path transform="translate(${ex.toFixed(1)},${ey.toFixed(1)})" d="M0,-12 L3.5,-3.8 12,-3.8 5.2,1.6 7.6,10 0,5 -7.6,10 -5.2,1.6 -12,-3.8 -3.5,-3.8Z" fill="#ffcf3a" stroke="#0c1430" stroke-width="1.5"/><g transform="translate(${W-26},36)"><circle r="17" fill="#0c1430" stroke="#ffffff55"/><path d="M0,-13 L4,0 L0,13 L-4,0Z" fill="#fff"/><path d="M0,-13 L4,0 L-4,0Z" fill="#ff5a5f"/><text y="-20" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="Fredoka,system-ui,sans-serif">N</text></g></svg>`}
+let NUMS=null;
+function numStations(){if(NUMS)return NUMS;const seen=new Map();ST.forEach(s=>{const m=/^(\d+) St\b/.exec(s.name);if(!m)return;if(s.lat<40.70||s.lon<-74.02||s.lon>-73.92)return;const n=+m[1];if(!seen.has(n))seen.set(n,{n,lat:s.lat,name:s.name.replace(/-.*/,'')})});NUMS=[...seen.values()];return NUMS}
+const sign=(t,sub)=>`<div class="sign">${sub?`<small>${esc(sub)}</small>`:''}${esc(t)}</div>`;
+const uniq=a=>[...new Set(a)];
+function numOpts(right,cands,n){const o=[right];for(const c of shuffle(cands.slice()))if(c>0&&!o.includes(c)&&o.length<n)o.push(c);return shuffle(o)}
+
+/* ---------- question builders ---------- */
+function bWho(L){let g,t=0;const ok=n=>L===1?n>=1&&n<=2:L===2?n>=2&&n<=4:n>=4;do{g=rnd(GROUPS.length);t++}while(t<800&&(!GROUPS[g].rs.length||GROUPS[g].rs.includes('SI')||!ok(GROUPS[g].rs.length)));
+ const ans=uniq(GROUPS[g].rs.map(r=>['GS','FS','H'].includes(r)?'S':r));
+ return{ty:'who',multi:true,ans,q:'Which trains stop here in the daytime? Tap all of them!',say:`Which trains stop at ${spoken(gname(g))} in the daytime? Tap all of them.`,vis:sign(gname(g),'Station'),explain:`At ${gname(g)}: `,explainB:ans}}
+function bNext(L){const r=pick(qRoutes()),d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi],i=rnd(P.st.length-1);const o=nextOptions(r,d,pi,i,L===3?3:2,L===1);const right=o.find(x=>x.ok).t;
+ return{ty:'next',r,q:`You're on ${art(r)} ${sayName(r)} train to ${dest(P)}. What's the next stop?`,say:`You're on ${art(r)} ${sayName(r)} train to ${spoken(dest(P))}. You are at ${spoken(gname(GOF[P.st[i]]))}. What's the next stop?`,vis:sign(gname(GOF[P.st[i]]),'You are at'),opts:o.map(x=>({h:esc(x.t),ok:x.ok,s:x.t})),explain:`After ${gname(GOF[P.st[i]])} comes ${right}.`}}
+function bWhich(L){const rs=qRoutes(),r=pick(rs),pi=pick(D.can[r]['0']),s=gseq(pi);if(s.length<5)return bWhich(L);const i=rnd(s.length-3),seq=s.slice(i,i+4);
+ const has=(a,b)=>{for(let k=0;k+b.length<=a.length;k++)if(b.every((x,j)=>a[k+j]===x))return true;return false};const set=new Set();
+ for(const r2 of Object.keys(D.can))for(const d of['0','1'])for(const p2 of D.can[r2][d]||[]){const s2=gseq(p2);if(has(s2,seq)||has(s2,seq.slice().reverse()))set.add(base(r2))}
+ const near=shuffle(rs.filter(x=>!set.has(x)&&seq.some(g=>GROUPS[g].rs.includes(x)))),far=shuffle(rs.filter(x=>!set.has(x)&&!near.includes(x)));
+ const n=L===1?3:4,pool=L===1?[...far,...near]:[...near,...far],opts=shuffle([r,...pool.slice(0,n-1)]);const also=[...set].filter(x=>x!==r&&QR.includes(x));
+ return{ty:'which',grid:true,q:'Which train makes these 4 stops in a row?',say:'Which train makes these four stops in a row? '+seq.map(g=>spoken(gname(g))).join(', then '),vis:`<div class="mini">${seq.map(g=>`<div>${esc(gname(g))}</div>`).join('')}</div>`,opts:opts.map(x=>({h:badge(x,54),ok:set.has(x),s:sayName(x)})),explain:also.length?`The ${listT([r,...also].map(sayName))} all stop there in a row.`:`It's the ${sayName(r)}.`}}
+function bEnd(L){const rs=qRoutes(),r=pick(rs),d=pick(['0','1']),pis=D.can[r][d],pi=pick(pis),P=PAT[pi],from=gname(GOF[P.st[0]]),ok=uniq(pis.map(p=>dest(PAT[p])));
  const pool=[];for(const r2 of rs)for(const dd of['0','1'])for(const p2 of D.can[r2][dd]||[]){const n=dest(PAT[p2]);if(!ok.includes(n)&&n!==from&&!pool.includes(n))pool.push(n)}
- return{ty:'end',r,from,ok,opts:shuffle([dest(P),...shuffle(pool).slice(0,3)])}}
-function qText(q){if(q.ty==='who')return['Which trains stop at',gname(q.g)];if(q.ty==='next')return[`You're on ${art(q.r)} ${sayName(q.r)} train to ${dest(PAT[q.pi])}. You are at`,gname(GOF[PAT[q.pi].st[q.i]]),'What is the next stop?'];if(q.ty==='which')return['Which train makes these four stops in a row?'];return[`${art(q.r)==='an'?'An':'A'} ${sayName(q.r)} train leaves ${q.from}. Where is the end of the line?`]}
-function renderQuiz(fresh){if(fresh||!QZ.q)QZ.q=makeQ();const q=QZ.q,[t1,t2,t3]=qText(q);let body='';
- if(q.ty==='who')body=`<p class="qt">${esc(t1)}</p><div class="sign"><small>daytime, on a weekday</small>${esc(t2)}</div><div class="grid" id="pks">${[...QR,'S'].map(r=>`<button class="pk" data-r="${r}" aria-pressed="false">${badge(r==='S'?'GS':r,34)}</button>`).join('')}</div><div class="row"><button class="btn go" id="chk">Check</button></div>`;
- else if(q.ty==='next')body=`<div class="sh-h" style="padding-right:48px">${badge(q.r,48)}<p class="qt" style="padding:0">${esc(t1)}</p></div><div class="sign">${esc(t2)}</div><p class="qt" style="margin-top:14px">${esc(t3)}</p><div class="opts">${q.opts.map((o,i)=>`<button class="op" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>`;
- else if(q.ty==='which')body=`<p class="qt">${esc(t1)}</p><div class="mini">${q.seq.map(g=>`<div>${esc(gname(g))}</div>`).join('')}</div><div class="ops4">${q.opts.map(r=>`<button class="op" data-r="${r}" aria-label="${esc(sayName(r))}">${badge(r,52)}</button>`).join('')}</div>`;
- else body=`<div class="sh-h" style="padding-right:48px">${badge(q.r,48)}<p class="qt" style="padding:0">${esc(t1)}</p></div><div class="opts">${q.opts.map(o=>`<button class="op" data-n="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
- $('#qz').innerHTML=`<div class="score"><span class="pill">Points <b>${QZ.score}</b></span><span class="pill">In a row <b>${QZ.streak}</b></span><span class="pill">Best <b>${QZ.best}</b></span></div>
- <div class="types">${QT.map(([k,l])=>`<button data-t="${k}" aria-pressed="${QZ.type===k}">${l}</button>`).join('')}</div>
- <div class="card"><button class="say" id="sayq" aria-label="Read it to me"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>${body}<p class="fb" id="fb" aria-live="polite"></p><div class="row" id="nextRow" hidden><button class="btn go" id="nextQ">Next question</button></div></div>`;
- $('.types').onclick=e=>{const b=e.target.closest('button');if(!b)return;QZ.type=b.dataset.t;store.set('tc-qtype',QZ.type);renderQuiz(true)};
- $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(spoken([t1,t2,t3].filter(Boolean).join('. ')));SOUND=w};
- $('#nextQ').onclick=()=>renderQuiz(true);
- const card=$('.card');
- if(q.ty==='who'){$('#pks').onclick=e=>{const b=e.target.closest('.pk');if(!b||q.done)return;const r=b.dataset.r;q.pick.has(r)?q.pick.delete(r):q.pick.add(r);b.setAttribute('aria-pressed',q.pick.has(r))};
-  $('#chk').onclick=()=>{if(q.done)return;q.done=true;const ok=q.ans.length===q.pick.size&&q.ans.every(r=>q.pick.has(r));card.querySelectorAll('.pk').forEach(b=>{const r=b.dataset.r,a=q.ans.includes(r),p=q.pick.has(r);b.classList.add(a&&p?'ok':p?'no':a?'miss':'x')});$('#chk').hidden=true;
-   const nm=q.ans.map(r=>r==='S'?'S':r);result(ok,ok?'':`It's ${listT(nm)}.`)}}
- else card.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(q.done)return;let ok,msg='';
-  if(q.ty==='next'){ok=q.opts[+b.dataset.i].ok;if(!ok)msg='It\'s '+q.opts.find(o=>o.ok).t+'.'}
-  else if(q.ty==='which'){ok=q.set.has(b.dataset.r);const also=[...q.set].filter(x=>x!==b.dataset.r&&QR.includes(x));msg=ok?(also.length?`The ${listT(also)} ${also.length>1?'do':'does'} too!`:''):`It's the ${listT([...q.set].filter(x=>q.opts.includes(x)))}.`}
-  else{ok=q.ok.includes(b.dataset.n);msg=ok?'':'It goes to '+listT(q.ok)+'.'}
-  q.done=true;b.classList.add(ok?'ok':'no');if(!ok)card.querySelectorAll('.op').forEach(x=>{const good=q.ty==='next'?q.opts[+x.dataset.i]?.ok:q.ty==='which'?q.set.has(x.dataset.r):q.ok.includes(x.dataset.n);if(good)x.classList.add('ok')});
-  card.querySelectorAll('.op').forEach(x=>x.disabled=true);result(ok,msg)});
-}
-function result(ok,msg){const fb=$('#fb');if(ok){QZ.score+=10+QZ.streak*2;QZ.streak++;if(QZ.streak>QZ.best){QZ.best=QZ.streak;store.set('tc-best',QZ.best)}yay();if(QZ.streak%5===0||Math.random()<.35)confetti()}else{QZ.streak=0;buzz()}
- fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?pick(['Yes! Expert move.','Correct!','Nailed it!','Right on!','You know your trains!']):'Not quite.')+(msg?`<span>${esc(msg)}</span>`:'');
- $('#nextRow').hidden=false;document.querySelectorAll('.score .pill b').forEach((b,i)=>b.textContent=[QZ.score,QZ.streak,QZ.best][i]);$('#nextQ').focus({preventScroll:true})}
+ const opts=shuffle([dest(P),...shuffle(pool).slice(0,L===1?2:3)]);
+ return{ty:'end',r,q:`${art(r)==='an'?'An':'A'} ${sayName(r)} train leaves ${from}. Where is the end of the line?`,say:`${art(r)==='an'?'An':'A'} ${sayName(r)} train leaves ${spoken(from)}. Where is the end of the line?`,vis:'',opts:opts.map(x=>({h:esc(x),ok:ok.includes(x),s:x})),explain:`The ${sayName(r)} goes all the way to ${listT(ok)}.`}}
+function bClock(L){
+ if(L===1){const h=1+rnd(12),m=5*rnd(12),min=h*60+m,lab=x=>{const hh=Math.floor(x/60)%12||12;return `${hh}:${pad2(x%60)}`};const c=[min+5,min-5,min+60,min-60];const sw=m/5,hs=(sw||12)*60+(h%12)*5;if(hs!==min)c.unshift(hs);
+  const o=[lab(min)];for(const x of c){const s=lab(((x%720)+720)%720);if(!o.includes(s)&&o.length<4)o.push(s)}
+  return{ty:'clock',q:'What time does the station clock show?',say:'What time does the station clock show?',vis:clockSVG(min,170),opts:shuffle(o).map(x=>({h:x,ok:x===lab(min),s:x})),explain:`The short hand points to ${h}. The long hand points to ${m?m/5:12}, which means ${m} minutes. So it's ${lab(min)}.`}}
+ const now=nowMin();
+ if(L===2){const gs=shuffle(GROUPS.map((g,i)=>i).filter(i=>GROUPS[i].rs.length>=2)).slice(0,40);for(const g of gs){const a=stationArrivals(g,1500).filter(x=>x[0]>=150);if(!a.length)continue;const[w,r,dd]=a[0],wait=Math.max(2,Math.round(w/60)),ans=now+wait;
+   const o=numOpts(ans,[ans+1,ans-1,ans+2,ans-2,ans+5,ans-5,ans+10],4).map(fmtT);
+   return{ty:'clock',q:`It's ${fmtT(now)}. The next ${sayName(r)} train to ${dd} comes to ${gname(g)} in ${wait} minutes. What time will it get there?`,say:`It's ${fmtT(now)}. The next ${sayName(r)} train comes to ${spoken(gname(g))} in ${wait} minutes. What time will it get there?`,vis:`<div class="clk2">${clockSVG(now,120)}<div>${badge(r,40)}<b>${wait} min</b></div></div>`,opts:o.map(x=>({h:x,ok:x===fmtT(ans),s:x})),explain:`${fmtT(now)} plus ${wait} minutes is ${fmtT(ans)}.`}}}
+ for(let t=0;t<60;t++){const r=pick(qRoutes()),d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi];const i=rnd(P.st.length-2),j=i+1+rnd(P.st.length-1-i);const ride=Math.round((P.off[j]-P.off[i])*30/60);if(ride<12||ride>55)continue;const ans=now+ride,cross=Math.floor(ans/60)!==Math.floor(now/60);
+  const c=[ans+10,ans-10,ans+5,ans-5,ans+1];if(cross)c.unshift(ans-60);const o=numOpts(ans,c,4).map(fmtT);
+  return{ty:'clock',q:`You get on the ${sayName(r)} at ${gname(GOF[P.st[i]])} at ${fmtT(now)}. The ride to ${gname(GOF[P.st[j]])} takes ${ride} minutes. What time do you get there?`,say:`You get on the ${sayName(r)} at ${spoken(gname(GOF[P.st[i]]))} at ${fmtT(now)}. The ride to ${spoken(gname(GOF[P.st[j]]))} takes ${ride} minutes. What time do you get there?`,vis:`<div class="clk2">${clockSVG(now,120)}<div>${badge(r,40)}<b>${ride} min ride</b></div></div>`,opts:o.map(x=>({h:x,ok:x===fmtT(ans),s:x})),explain:`${fmtT(now)} plus ${ride} minutes is ${fmtT(ans)}.${cross?' The hour changed on the way!':''}`}}
+ return bClock(1)}
+function bCompass(L){for(let t=0;t<200;t++){const r=pick(qRoutes()),d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi];const h=heading(P.st[0],P.st[P.st.length-1]);const ans=L===3?dir8(h):dir4(h);if(!ans||(L===3&&ans.length===1&&Math.random()<.6))continue;
+  const keys=L===3?['NW','N','NE','W','','E','SW','S','SE']:['','N','','W','','E','','S',''];
+  return{ty:'compass',compass:keys,q:`This ${sayName(r)} train goes from ${gname(GOF[P.st[0]])} to ${dest(P)}. Which way is it going?`,say:`This ${sayName(r)} train goes from ${spoken(gname(GOF[P.st[0]]))} to ${spoken(dest(P))}. ${L===1?'Follow the arrows.':'Look at the star.'} Which way is it going?`,vis:`${miniMap(P,L===1?'arrow':'star')}<p class="cap">${L===1?'Follow the arrows':'The white dot is the start. The star is the end.'}</p>`,opts:keys.map(k=>k?{h:k,ok:k===ans,s:DIRW[k],k}:null),explain:`${dest(P)} is to the ${DIRW[ans].toLowerCase()} of ${gname(GOF[P.st[0]])}. ${ans==='N'?'On a map, north is up.':ans==='S'?'On a map, south is down.':ans==='E'?'On a map, east is to the right.':ans==='W'?'On a map, west is to the left.':'It goes two ways at once: '+DIRW[ans].toLowerCase()+'.'}`}}
+ return bNext(L)}
+function bCount(L){const lo=L===1?2:L===2?4:9,hi=L===1?4:L===2?9:18;for(let t=0;t<100;t++){const r=pick(qRoutes()),d=pick(['0','1']),P=PAT[pick(D.can[r][d])];const k=lo+rnd(hi-lo+1);if(P.st.length<=k+1)continue;const i=rnd(P.st.length-k),j=i+k;const nm=x=>gname(GOF[P.st[x]]);
+  const path=P.st.slice(i,j+1).map(s=>gname(GOF[s]));const o=numOpts(k,[k+1,k-1,k+2,k-2],L===1?3:4);
+  return{ty:'count',q:`On the ${sayName(r)}, you start at ${nm(i)}. How many stops until ${nm(j)}?`,say:`On the ${sayName(r)}, you start at ${spoken(nm(i))}. How many stops until ${spoken(nm(j))}?`,vis:L===1?`<div class="mini cnt" style="--lc:${lc(r)}">${path.map((p,x)=>`<div class="${x===0?'st0':x===path.length-1?'st1':''}">${esc(p)}</div>`).join('')}</div>`:`<div class="pair">${sign(nm(i),'Start')}<span class="arrowd">↓</span>${sign(nm(j),'Get off')}</div>`,grid:true,opts:o.map(x=>({h:`<span class="num">${x}</span>`,ok:x===k,s:String(x)})),explain:k<=6?`${path.join(' → ')}. That's ${k} stops.`:`From ${nm(i)} to ${nm(j)} is ${k} stops.`}}
+ return bNext(L)}
+function bNorth(L){const N=numStations(),n=L===1?2:L===2?3:4;for(let t=0;t<200;t++){const p=shuffle(N.slice()).slice(0,n);const ns=p.map(x=>x.n);if(new Set(ns).size<n)continue;if(L===1&&Math.abs(ns[0]-ns[1])<20)continue;
+  const up=L<3||Math.random()<.5,best=p.reduce((a,b)=>(up?b.n>a.n:b.n<a.n)?b:a);const byLat=p.reduce((a,b)=>(up?b.lat>a.lat:b.lat<a.lat)?b:a);if(byLat!==best)continue;
+  const sorted=p.slice().sort((a,b)=>a.n-b.n);
+  return{ty:'north',q:`In Manhattan, which stop is farthest ${up?'uptown (north)':'downtown (south)'}?`,say:`In Manhattan, which stop is farthest ${up?'uptown, north':'downtown, south'}? `+p.map(x=>spoken(x.name)).join(', or '),vis:'',grid:n<=2,opts:p.map(x=>({h:esc(x.name),ok:x===best,s:x.name})),explain:`Street numbers get bigger as you go uptown. ${sorted.map(x=>x.n).join(' < ')}, so ${best.name} is farthest ${up?'uptown':'downtown'}.`}}
+ return bNext(L)}
+function bGraph(L){const cnt={};for(const T of trainsNow())if(QR.includes(T.rb))cnt[T.rb]=(cnt[T.rb]||0)+1;const lines=Object.keys(cnt).filter(r=>cnt[r]>0);if(lines.length<4)return bNext(L);
+ for(let t=0;t<80;t++){const k=L===3?4:3,pk=shuffle(lines.slice()).slice(0,k);const v=pk.map(r=>cnt[r]);if(new Set(v).size<k)continue;const mx=Math.max(...v);
+  const bars=`<div class="bars">${pk.map(r=>`<div>${badge(r,36)}<span class="b" style="--c:${lc(r)};width:${Math.max(6,cnt[r]/mx*100)}%"></span><b>${cnt[r]}</b></div>`).join('')}</div><p class="cap">${liveOn()?'Trains running right now (live)':'Trains running right now'}</p>`;
+  if(L===1){const most=Math.random()<.7,ans=pk.reduce((a,b)=>(most?cnt[b]>cnt[a]:cnt[b]<cnt[a])?b:a);return{ty:'graph',grid:true,q:`Which line has the ${most?'most':'fewest'} trains running right now?`,say:`Look at the graph. Which line has the ${most?'most':'fewest'} trains running right now?`,vis:bars,opts:pk.map(r=>({h:badge(r,54),ok:r===ans,s:sayName(r)})),explain:`The ${sayName(ans)} has ${cnt[ans]} trains. That's the ${most?'longest':'shortest'} bar.`}}
+  if(L===2){const[a,b]=pk.slice(0,2).sort((x,y)=>cnt[y]-cnt[x]),df=cnt[a]-cnt[b];return{ty:'graph',grid:true,q:`How many more ${sayName(a)} trains than ${sayName(b)} trains are running?`,say:`How many more ${sayName(a)} trains than ${sayName(b)} trains are running right now?`,vis:bars,opts:numOpts(df,[df+1,df-1,df+2,df+10,cnt[a]+cnt[b]],4).map(x=>({h:`<span class="num">${x}</span>`,ok:x===df,s:String(x)})),explain:`${cnt[a]} − ${cnt[b]} = ${df}`}}
+  const sum=v.reduce((a,b)=>a+b,0);return{ty:'graph',grid:true,q:'How many trains are running on these 4 lines in all?',say:'How many trains are running on these four lines in all?',vis:bars,opts:numOpts(sum,[sum+10,sum-10,sum+1,sum-1,sum+2],4).map(x=>({h:`<span class="num">${x}</span>`,ok:x===sum,s:String(x)})),explain:`${v.join(' + ')} = ${sum}`}}
+ return bNext(L)}
+const BUILD={who:bWho,next:bNext,which:bWhich,end:bEnd,clock:bClock,compass:bCompass,count:bCount,north:bNorth,graph:bGraph};
+const IC={
+ mix:'<path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c4 0 6-10 10-10h3M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+ who:'<rect x="3" y="4" width="18" height="10" rx="3"/><circle cx="8" cy="9" r="2"/><circle cx="13" cy="9" r="2"/><path d="M12 14v7M8 21h8"/>',
+ next:'<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M8 12h7M12 8.5l3.5 3.5-3.5 3.5"/>',
+ which:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+ end:'<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
+ count:'<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M5 6v2M12 6v2M19 6v2"/>',
+ north:'<path d="M12 21V4M6 10l6-6 6 6"/><path d="M4 21h16"/>',
+ graph:'<path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/>'};
+const GAMES=[['mix','Surprise me!','Every kind of game','#b933ad','#fff'],['who','Who stops here?','Pick the trains','#ee352e','#fff'],['next',"What's next?",'Name the next stop','#00933c','#fff'],['which','Mystery line','4 stops, 1 train','#0039a6','#fff'],['end','End of the line','Find the last stop','#ff6319','#fff'],
+ ['clock','Train clock','Time and minutes','#d6336c','#fff'],['compass','Which way?','North, south, east, west','#0b8a9a','#fff'],['count','Count the stops','Counting and minus','#6a4fc2','#fff'],['north','Uptown numbers','Bigger or smaller','#fccc0a','#1b1b1b'],['graph','Train graph','Live train counts','#6cbe45','#1b1b1b']];
+const LEVELS=[[1,'Easy','age 7'],[2,'Medium','age 8'],[3,'Expert','age 9+']];
+const stars=n=>'★'.repeat(n);
+
+/* ---------- games screen ---------- */
+const RND={on:false,game:'mix',i:0,stars:0,first:0,q:null,tries:0,done:false,res:[]};
+function renderGames(){if(RND.on)return RND.i>=10?renderSummary():renderQ();const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PROG.stars-rk.at)/(rk.next[0]-rk.at)*100):100;
+ $('#qz').innerHTML=`<div class="me">${mascot('happy',52)}<div style="flex:1"><b>${esc(name?name+', ':'')}${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} stars${rk.next?` · ${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>
+ <div class="lvl" role="group" aria-label="Level">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
+ <div class="tiles">${GAMES.map(([k,t,s,c,tc],i)=>`<button class="gt${i===0?' big':''}" data-g="${k}" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${t}<small>${s}</small></span></button>`).join('')}</div>`;
+ $('#qz .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();renderGames()};
+ $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;startRound(b.dataset.g)}}
+function startRound(g){Object.assign(RND,{on:true,game:g,i:0,stars:0,first:0,res:[]});newQ()}
+function newQ(){const k=RND.game==='mix'?pick(['who','next','which','end','clock','compass','count','north','graph']):RND.game;let q;try{q=BUILD[k](PROG.level)}catch(e){console.warn(e);q=bNext(PROG.level)}RND.q=q;RND.tries=0;RND.done=false;q.pick=new Set();renderQ();if(PROG.auto)setTimeout(()=>{hush();say(q.say)},250);const v=$('.qz');if(v)v.scrollTop=0}
+function renderQ(){const q=RND.q;let ops;
+ if(q.multi)ops=`<div class="grid" id="pks">${[...QR,'S'].map(r=>`<button class="pk" data-r="${r}" aria-pressed="${q.pick.has(r)}" aria-label="${esc(sayName(r==='S'?'GS':r))}">${badge(r==='S'?'GS':r,36)}</button>`).join('')}</div><div class="row"><button class="btn go big" id="chk">Check!</button></div>`;
+ else if(q.compass)ops=`<div class="compass-opts${q.compass[0]?' c8':''}">${q.compass.map((k,i)=>k?`<button class="op" data-i="${i}" aria-label="${DIRW[k]}">${k}</button>`:i===4?`<span class="mid">${roseSVG(54)}</span>`:'<span></span>').join('')}</div>`;
+ else ops=`<div class="${q.grid?'ops4':'opts'}">${q.opts.map((o,i)=>`<button class="op" data-i="${i}" aria-label="${esc(o.s)}">${o.h}</button>`).join('')}</div>`;
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="qback">‹ Games</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div><span class="pill">★ <b>${RND.stars}</b></span></div>
+ <div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${mascot(RND.done?'happy':'think',46)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden><button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':'Next'} ›</button></div></div>`;
+ $('#qback').onclick=()=>{hush();RND.on=false;renderGames()};
+ $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(q.say);SOUND=w};
+ $('#nextQ').onclick=()=>{hush();RND.i++;if(RND.i>=10)renderSummary();else newQ()};
+ if(q.multi){$('#pks').onclick=e=>{const b=e.target.closest('.pk');if(!b||RND.done)return;const r=b.dataset.r;q.pick.has(r)?q.pick.delete(r):q.pick.add(r);b.setAttribute('aria-pressed',q.pick.has(r))};
+  $('#chk').onclick=()=>{if(RND.done)return;const ok=q.ans.length===q.pick.size&&q.ans.every(r=>q.pick.has(r));document.querySelectorAll('#pks .pk').forEach(b=>{const r=b.dataset.r,a=q.ans.includes(r),p=q.pick.has(r);b.classList.add(a&&p?'ok':p?'no':a?'miss':'x')});$('#chk').hidden=true;finish(ok)}}
+ else document.querySelectorAll('#qz .op').forEach(b=>b.onclick=()=>{if(RND.done)return;const o=q.opts[+b.dataset.i];RND.tries++;
+  if(o.ok){b.classList.add('ok');finish(RND.tries===1)}else{b.classList.add('no');b.disabled=true;softBuzz();const fb=$('#fb');fb.className='fb no';fb.innerHTML=`<span>${pick(['Almost! Try another one.','Not that one. Try again!','Good try! Pick another.'])}</span>`}})}
+function finish(first){RND.done=true;RND.res[RND.i]=first;const q=RND.q,st=first?PROG.level:0;if(st){RND.stars+=st;RND.first++;addStars(st);yay();if(!calm()&&Math.random()<.4)confetti()}else chime();
+ document.querySelectorAll('#qz .op').forEach(x=>x.disabled=true);const m=$('.qhead .masc');if(m)m.outerHTML=mascot('happy',46);
+ const fb=$('#fb');fb.className='fb '+(first||!q.multi?'ok':'no');fb.innerHTML=first?`${pick(['Yes!','Correct!','You got it!','Nailed it!','Expert move!'])} <span class="star-pop">${'★'.repeat(st)}</span>`:q.multi?'Good try!':'You got it!';
+ $('#ex').innerHTML=`<p class="expl">${esc(q.explain)}${q.explainB?q.explainB.map(r=>badge(r==='S'?'GS':r,26)).join(' '):''}</p>`;
+ $('#nextRow').hidden=false;document.querySelector('.rtop .pill b').textContent=RND.stars;const d=document.querySelectorAll('.dots i')[RND.i];if(d)d.className=first?'ok':'tr';
+ if(PROG.auto)say(q.explain);$('#nextQ').focus({preventScroll:true})}
+function renderSummary(){const g=GAMES.find(x=>x[0]===RND.game);$('#qz').innerHTML=`<div class="card sum">${mascot('happy',96)}<h2>Round complete!</h2><p class="big2">You earned <b class="gold">★ ${RND.stars}</b> stars</p><p class="dim">${RND.first} of 10 right on the first try</p><div class="dots" style="margin:10px 0">${RND.res.map(x=>`<i class="${x?'ok':'tr'}"></i>`).join('')}</div>
+ <div class="row" style="justify-content:center"><button class="btn go big" id="again">Play ${esc(g?g[1].replace(/!$/,''):'again')} again</button><button class="btn big" id="pickG">Pick a game</button><button class="btn big" id="toMap">Watch live trains</button></div></div>`;
+ say(`Round complete! You earned ${RND.stars} stars.`);if(!calm())confetti();
+ $('#again').onclick=()=>startRound(RND.game);$('#pickG').onclick=()=>{RND.on=false;renderGames()};$('#toMap').onclick=()=>{RND.on=false;renderGames();show('mapv')}}
+function roseSVG(sz){return `<svg viewBox="-30 -30 60 60" width="${sz}" height="${sz}" aria-hidden="true"><circle r="27" fill="#0c1430" stroke="#ffffff55" stroke-width="1.5"/><path d="M0,-22 L5,0 L0,22 L-5,0Z" fill="#fff"/><path d="M-22,0 L0,-5 L22,0 L0,5Z" fill="#9fb0d8"/><path d="M0,-22 L5,0 L-5,0Z" fill="#ff5a5f"/><circle r="3" fill="#0c1430"/></svg>`}
 
 /* ---------- drive ---------- */
 const DR={r:store.get('tc-drive',null),run:null};
 function renderDrive(){const el=$('#dv');
  if(DR.run)return renderCab();
  const rs=ORDER.filter(r=>LINES[r]&&r!=='Z');
- let html=`<h2>Drive a train</h2><p class="sub">Pick your line. Then call out every stop in order.</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}">${badge(r,44)}</button>`).join('')}</div>`;
+ const got=rs.filter(r=>PROG.lines.includes(r)).length;let html=`<div class="me">${mascot('happy',52)}<div style="flex:1"><b>Drive a train</b><div class="dim">Pick a line. Call out every stop in order. Finish a line to win its sticker!</div></div></div><p class="sub" style="margin-top:14px">Sticker book: <b class="gold">${got} of ${rs.length}</b> lines</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" class="${PROG.lines.includes(r)?'got':''}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', sticker won':''}">${badge(r,44)}</button>`).join('')}</div>`;
  if(DR.r){const ps=[...variants(DR.r,'0'),...variants(DR.r,'1')];html+=`<p class="sub" style="margin-top:18px">Which way?</p><div class="dirs">${ps.map(pi=>`<button class="op" data-p="${pi}">${badge(DR.r,34)}<span>${esc(gname(GOF[PAT[pi].st[0]]))} → <b>${esc(dest(PAT[pi]))}</b></span></button>`).join('')}</div>`}
  el.innerHTML=html;
  $('#lg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);renderDrive();const d=$('.dirs');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})};
  el.querySelectorAll('.dirs .op').forEach(b=>b.onclick=()=>startRun(+b.dataset.p))}
 function startRun(pi){DR.run={pi,i:0,miss:0,t0:Date.now(),busy:false};hush();chime();const P=PAT[pi];say(`This is ${spoken(gname(GOF[P.st[0]]))}. This is ${art(P.r)} ${sayName(P.r)} train to ${spoken(dest(P))}.`);renderCab()}
 function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.style.setProperty('--lc',lc(P.r));
- if(R.i>=n-1){const secs=Math.round((Date.now()-R.t0)/1000);el.innerHTML=`<div class="res">${badge(P.r,90)}<h2>Last stop!</h2><p class="sub">You drove the ${esc(sayName(P.r))} from ${esc(gname(GOF[P.st[0]]))} to ${esc(dest(P))}.</p><div class="stats"><span class="pill">Stops <b>${n-1}</b></span><span class="pill">Oopses <b>${R.miss}</b></span><span class="pill">Time <b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></span></div><div class="row" style="justify-content:center"><button class="btn go" id="back">Drive back</button><button class="btn" id="pickL">Pick another line</button></div></div>`;
+ if(R.i>=n-1){const secs=Math.round((Date.now()-R.t0)/1000);el.innerHTML=`<div class="res">${R.sticker?'<p class="gold big2">New sticker!</p>':''}<div class="stk">${badge(P.rb,96)}</div><h2>Last stop!</h2><p class="big2"><b class="gold">+5 ★</b></p><p class="sub">You drove the ${esc(sayName(P.r))} from ${esc(gname(GOF[P.st[0]]))} to ${esc(dest(P))}.</p><div class="stats"><span class="pill">Stops <b>${n-1}</b></span><span class="pill">Oopses <b>${R.miss}</b></span><span class="pill">Time <b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></span></div><div class="row" style="justify-content:center"><button class="btn go" id="back">Drive back</button><button class="btn" id="pickL">Pick another line</button></div></div>`;
   $('#back').onclick=()=>{const g0=GOF[P.st[n-1]];const opp=variants(P.rb,String(1-P.d)).find(p=>GOF[PAT[p].st[0]]===g0)??variants(P.rb,String(1-P.d))[0];startRun(opp)};
   $('#pickL').onclick=()=>{DR.run=null;renderDrive()};return}
- if(!R.opts)R.opts=nextOptions(P.rb,String(P.d),R.pi,R.i,2);
+ if(!R.opts)R.opts=nextOptions(P.rb,String(P.d),R.pi,R.i,2,PROG.level===1);
  el.innerHTML=`<div class="cab-h">${badge(P.r,52)}<div><h2>to ${esc(dest(P))}</h2><p>Stop ${R.i+1} of ${n} · oopses ${R.miss}</p></div><button class="ib" id="snd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="quit" aria-label="Stop driving">×</button></div>
  <div class="scene"><div class="car${R.arr?' in':''}" id="car">${trainSVG(P.r)}</div></div>
  <div class="prog" id="prog">${P.st.map((s,k)=>`<i class="${k<R.i?'done':k===R.i?'now done':''}" title="${esc(gname(GOF[s]))}"></i>`).join('')}</div>
@@ -560,8 +786,8 @@ function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.sty
   R.busy=true;b.classList.add('ok');hush();chime();say('Stand clear of the closing doors, please.');setTimeout(()=>{const c=$('#car');if(c)c.classList.add('go')},450);
   setTimeout(()=>{R.i++;R.opts=null;R.busy=false;R.arr=true;const g=GOF[P.st[R.i]],last=R.i>=n-1,xs=others(g,P.r).filter(x=>x!=='SI').map(sayName);
    say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?` This is the last stop on this train. Everyone please leave the train. Thank you for riding with ${name||'Train Control'}!`:''));
-   if(last){yay();confetti()}renderCab();R.arr=false},1700)})}
-function trainSVG(r){const x=RT[base(r)],c='#'+x[1],t='#'+x[2],lab=base(r)==='SI'?'SIR':x[0];let w='';for(let k=0;k<2;k++){const o=k*150;w+=`<rect x="${o+4}" y="6" width="142" height="52" rx="9" fill="#c7ccd6"/><rect x="${o+4}" y="40" width="142" height="5" fill="${c}"/>`;for(const d of[22,98])w+=`<rect x="${o+d}" y="14" width="20" height="40" rx="2" fill="#8d94a3"/>`;for(const d of[50,70])w+=`<rect x="${o+d}" y="14" width="16" height="14" rx="3" fill="#1b2130"/>`;w+=`<rect x="${o+124}" y="14" width="14" height="14" rx="3" fill="#1b2130"/><rect x="${o+8}" y="14" width="10" height="14" rx="3" fill="#1b2130"/><circle cx="${o+30}" cy="62" r="6" fill="#2a2f3a"/><circle cx="${o+120}" cy="62" r="6" fill="#2a2f3a"/>`}w+=`<rect x="268" y="13" width="24" height="24" rx="7" fill="${c}"/><text x="280" y="31" text-anchor="middle" font-family="Figtree,system-ui,sans-serif" font-weight="900" font-size="${lab.length>1?11:17}" fill="${t}">${esc(lab)}</text><circle cx="294" cy="50" r="3" fill="#ffe9a6"/>`;return `<svg viewBox="0 0 300 70" width="300" height="70" aria-hidden="true">${w}</svg>`}
+   if(last){yay();if(!calm())confetti();const isNew=!PROG.lines.includes(P.rb);if(isNew){PROG.lines.push(P.rb);saveProg()}R.sticker=isNew;addStars(5)}renderCab();R.arr=false},1700)})}
+function trainSVG(r){const x=RT[base(r)],c='#'+x[1],t='#'+x[2],lab=base(r)==='SI'?'SIR':x[0];let w='';for(let k=0;k<2;k++){const o=k*150;w+=`<rect x="${o+4}" y="6" width="142" height="52" rx="9" fill="#c7ccd6"/><rect x="${o+4}" y="40" width="142" height="5" fill="${c}"/>`;for(const d of[22,98])w+=`<rect x="${o+d}" y="14" width="20" height="40" rx="2" fill="#8d94a3"/>`;for(const d of[50,70])w+=`<rect x="${o+d}" y="14" width="16" height="14" rx="3" fill="#1b2130"/>`;w+=`<rect x="${o+124}" y="14" width="14" height="14" rx="3" fill="#1b2130"/><rect x="${o+8}" y="14" width="10" height="14" rx="3" fill="#1b2130"/><circle cx="${o+30}" cy="62" r="6" fill="#2a2f3a"/><circle cx="${o+120}" cy="62" r="6" fill="#2a2f3a"/>`}w+=`<rect x="268" y="13" width="24" height="24" rx="7" fill="${c}"/><text x="280" y="31" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="900" font-size="${lab.length>1?11:17}" fill="${t}">${esc(lab)}</text><circle cx="294" cy="50" r="3" fill="#ffe9a6"/>`;return `<svg viewBox="0 0 300 70" width="300" height="70" aria-hidden="true">${w}</svg>`}
 
 /* ---------- tick ---------- */
 function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?`Live · ${c} trains`:`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&SH.type!=='info'&&SH.type!=='alerts')renderSheet()}
