@@ -351,6 +351,12 @@ textarea.inp{font-size:13px;margin-top:8px;resize:none;word-break:break-all}
 .pcn{margin:8px 0;font-size:15px;line-height:1.45;color:var(--dim)}
 .pcn b{color:var(--ink)}
 .loadc{display:flex;gap:8px}.loadc .inp{flex:1;font-size:16px}
+
+.stbox{margin:8px 0;padding:10px 12px;border-radius:12px;font-size:15px;line-height:1.45;font-weight:500}
+.stbox.ok{background:#173b29;border:1px solid #2fd27a66}
+.stbox.warn{background:#3d3214;border:1px solid #ffcf3a88}
+.prow .bk{display:block;font-size:13px;color:var(--gold);font-weight:600;margin-top:2px}
+.btn.sm.go{background:var(--gold);color:#1b1b1b}
 </style>
 </head>
 <body>
@@ -490,7 +496,7 @@ function init(d){
  ST.forEach((s,i)=>{const k=s.cx+'|'+s.name;let g=GK.get(k);if(g==null){g=GROUPS.length;GK.set(k,g);GROUPS.push({name:s.name,m:[],rs:new Set(),cx:s.cx})}GROUPS[g].m.push(i);GOF[i]=g;(d.sv[i]||[]).forEach(r=>GROUPS[g].rs.add(r))});
  GROUPS.forEach((g,i)=>{g.rs=ORDER.filter(r=>g.rs.has(r));if(!CXG.has(g.cx))CXG.set(g.cx,[]);CXG.get(g.cx).push(i)});
  for(const r of ORDER)if(d.can[r]){LINES[r]=variants(r,'0');LSET[r]=new Set(LINES[r].flatMap(pi=>PAT[pi].st))}
- ST.forEach((x,i)=>SIDX.set(x.id,i));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+ ST.forEach((x,i)=>SIDX.set(x.id,i));try{navigator.storage&&navigator.storage.persisted&&navigator.storage.persisted().then(v=>{PERSISTED=v;if(!v)askPersist()}).catch(()=>{})}catch(e){}
  applyCalm();setName();buildChips();fitMap();renderLine();renderGames();renderDrive();
  $('#load').remove();tick();setInterval(tick,1000);requestAnimationFrame(loop);
  poll(true);
@@ -589,11 +595,11 @@ function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
  if(SH.type==='players'){renderPlayers();return}
  if(SH.type==='info'){const tg=(k,l,sub)=>`<div class="tg"><span>${l}${sub?`<small class="dim" style="display:block;font-weight:500">${sub}</small>`:''}</span><button data-k="${k}" aria-pressed="${k==='sound'?SOUND:!!PROG[k]}" aria-label="${l}"></button></div>`;
   B.innerHTML=`<div class="pc"><div class="sh-h">${mascot('happy',48)}<div><h2>Grown-ups corner</h2><p>${liveOn()?'<b class="lv">LIVE</b> trains from the MTA feed, updated every 30 seconds':'Trains from the timetable (live feed not reachable right now)'}</p></div></div>
-  <h3>Players and saving</h3><p class="pcn">Progress saves on this device by itself. Each player has their own stars, cards, level and settings.</p>
-  ${PL.list.map(p=>{const pr=p.id===PL.active?PROG:p.prog;return `<div class="prow"><span><b>${esc(p.name||'New player')}</b><small class="dim">★ ${pr.stars} · ${pr.lines.length} card${pr.lines.length===1?'':'s'} · ${pr.days.length} day${pr.days.length===1?'':'s'} played${p.last?` · last played ${new Date(p.last).toLocaleDateString()}`:''}</small></span><span class="pbtn"><button class="btn sm" data-copy="${p.id}">Copy save code</button>${PL.list.length>1?`<button class="btn sm" data-del="${p.id}">Remove</button>`:''}</span></div>`}).join('')}
-  <p class="pcn"><b>Move a player to another phone or iPad:</b> tap Copy save code, text it to yourself, open the game on the other device, and paste it here.</p>
+  <h3>Players and saving</h3>${(()=>{const[k,t]=storageNote();return `<p class="stbox ${k}">${esc(t)}</p>`})()}<p class="pcn">Progress saves after every answer. Each player has their own stars, cards, level and settings.</p>
+  ${PL.list.map(p=>{const pr=p.id===PL.active?PROG:p.prog;return `<div class="prow"><span><b>${esc(p.name||'New player')}</b><small class="dim">★ ${pr.stars} · ${pr.lines.length} card${pr.lines.length===1?'':'s'} · ${pr.days.length} day${pr.days.length===1?'':'s'} played${p.last?` · last played ${new Date(p.last).toLocaleDateString()}`:''}</small><small class="bk">${esc(backupState(p))}</small></span><span class="pbtn"><button class="btn sm go" data-copy="${p.id}">Back up</button>${PL.list.length>1?`<button class="btn sm" data-del="${p.id}">Remove</button>`:''}</span></div>`}).join('')}
+  <p class="pcn"><b>Back up</b> sends his save to you (text it or email it to yourself). To pick up on any device or browser, open the game there and paste that message here.</p>
   <div class="loadc"><input id="codeIn" class="inp" placeholder="Paste a save code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn go" id="codeGo">Load</button></div><p class="pcn" id="codeMsg" aria-live="polite"></p><textarea id="codeOut" class="inp" rows="3" readonly hidden></textarea>
-  <p class="pcn"><b>iPhone and iPad:</b> open the game from the Home Screen (in Safari tap Share, then Add to Home Screen). Safari can clear a website's saved data after about a week without visits; the Home Screen app keeps it. The Home Screen app has its own save, separate from Safari, so use a save code to move progress into it.</p>
+  <p class="pcn"><b>Best setup if he plays now and then:</b> on iPhone or iPad, open the game in Safari, tap Share, then Add to Home Screen, and always open it from that icon. On Android, open it in Chrome, tap the ⋮ menu, then Add to Home screen or Install app. The Home Screen app keeps its own save, separate from the browser, so move existing progress into it with a backup.</p>
   <h3>Settings</h3>${tg('auto','Read questions out loud','Good for early readers')}${tg('sound','Sounds and announcements')}${tg('calm','Calm mode','Less motion, no confetti')}
   <div class="lvl" style="margin-top:12px">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
   <h3>What the games practice</h3><ul>
@@ -611,9 +617,10 @@ function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
   <h3>Play together</h3><ul><li>On a real ride, have him predict the next stop, then check the live map.</li><li>Ask him to explain an answer to you. Teaching it back builds the skill.</li></ul>
   <p class="note">Data: MTA, under its developer terms. Not made or endorsed by the MTA.</p></div>`;
   $('#sheetB').querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='sound'){SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush()}else{PROG[k]=!PROG[k];saveProg();applyCalm()}b.setAttribute('aria-pressed',k==='sound'?SOUND:!!PROG[k])});
-  $('#sheetB').querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const p=PL.list.find(x=>x.id===b.dataset.copy);if(!p)return;const c=encCode(p),out=$('#codeOut'),msg=$('#codeMsg');out.value=c;out.hidden=false;
-   const done=()=>{msg.textContent=`Copied ${p.name||'the player'}'s save code. Paste it into a text to yourself.`};
-   try{navigator.clipboard.writeText(c).then(done,()=>{out.select();msg.textContent='Select the code below and copy it.'})}catch(e){out.select();msg.textContent='Select the code below and copy it.'}});
+  $('#sheetB').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const p=PL.list.find(x=>x.id===b.dataset.copy);if(!p)return;const c=backupText(p),out=$('#codeOut'),msg=$('#codeMsg');askPersist();
+   const ok=t=>{markBackup(p);msg.textContent=t;const row=b.closest('.prow');const bk=row&&row.querySelector('.bk');if(bk)bk.textContent=backupState(p)};
+   if(navigator.share){try{await navigator.share({title:`Train Control save for ${p.name||'player'}`,text:c});ok(`Backed up ${p.name||'the player'}.`);return}catch(e){if(e&&e.name==='AbortError'){msg.textContent='Backup cancelled.';return}}}
+   try{await navigator.clipboard.writeText(c);ok(`Copied ${p.name||'the player'}'s backup. Paste it into a text or email to yourself.`)}catch(e){out.value=c;out.hidden=false;out.select();msg.textContent='Copy the text below and send it to yourself.';markBackup(p)}});
   $('#sheetB').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove';return}const id=b.dataset.del;if(PL.list.length<2)return;if(id===PL.active)switchPlayer(PL.list.find(x=>x.id!==id).id);PL.list=PL.list.filter(x=>x.id!==id);store.set('tc-players',PL);setName();openSheet({type:'info'})});
   $('#codeGo').onclick=()=>{const msg=$('#codeMsg');try{const o=loadCode($('#codeIn').value);msg.textContent=`Loaded ${o.name||'player'}: ★ ${o.prog.stars}, ${o.prog.lines.length} cards.`;setTimeout(()=>openSheet({type:'info'}),1200)}catch(e){msg.textContent="That code didn't work. Check that the whole code was pasted."}};
   $('#sheetB .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();$('#sheetB .lvl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!RND.on)renderGames()};
@@ -705,7 +712,20 @@ function today(){const n=ny();return n.y+'-'+pad2(n.m)+'-'+pad2(n.d)}
 function markDay(){const d=today();if(!PROG.days.includes(d)){PROG.days.push(d);if(PROG.days.length>366)PROG.days.shift()}}
 const CODEP='TC1-';
 function encCode(p){return CODEP+btoa(unescape(encodeURIComponent(JSON.stringify({id:p.id,name:p.name,team:p.team,prog:p.id===PL.active?PROG:p.prog})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function decCode(s){s=String(s).trim().replace(/\s+/g,'');if(!s.startsWith(CODEP))throw new Error('prefix');let b=s.slice(CODEP.length).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(!o||typeof o!=='object'||typeof o.id!=='string'||!o.prog)throw new Error('shape');return{id:o.id.slice(0,40),name:String(o.name||'').slice(0,16),team:typeof o.team==='string'&&RT[o.team]?o.team:'',prog:cleanProg(o.prog)}}
+function decCode(s){const m=/TC1-[A-Za-z0-9_-]+/.exec(String(s).replace(/\s+/g,''));if(!m)throw new Error('prefix');s=m[0];let b=s.slice(CODEP.length).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(!o||typeof o!=='object'||typeof o.id!=='string'||!o.prog)throw new Error('shape');return{id:o.id.slice(0,40),name:String(o.name||'').slice(0,16),team:typeof o.team==='string'&&RT[o.team]?o.team:'',prog:cleanProg(o.prog)}}
+const UA=navigator.userAgent;
+const isIOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const isMacSafari=!isIOS&&/Macintosh/.test(UA)&&/Safari/.test(UA)&&!/Chrome|Chromium|Edg|Firefox/.test(UA);
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+let PERSISTED=null;
+function askPersist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(v=>{PERSISTED=v}).catch(()=>{})}catch(e){}}
+function storageNote(){if(standalone())return['ok',"Saved in the Train Control app on this device. It stays saved even if he doesn't play for weeks."];
+ if(isIOS)return['warn',"He's playing in a browser tab on an iPhone or iPad (Safari and Chrome work the same way here). If the game isn't opened during about a week of browser use, the browser can erase his progress. Add it to the Home Screen and back it up."];
+ if(isMacSafari)return['warn',"He's playing in Safari on a Mac. Safari can erase saved data for a site that hasn't been opened during about a week of use. Use Chrome on this computer, or back up after playing."];
+ return['ok',PERSISTED?"Saved in this browser, and the browser has agreed to keep it. Clearing browsing data or using private/incognito mode would still erase it.":"Saved in this browser. Chrome rarely erases it on its own; clearing browsing data, private/incognito mode, or a new device would. Keep a backup."]}
+function backupText(p){const pr=p.id===PL.active?PROG:p.prog;return `Train Control save for ${p.name||'player'} (★ ${pr.stars}, ${pr.lines.length} card${pr.lines.length===1?'':'s'}). To load it: open the game, tap the people icon (top right), paste this whole message in the box, tap Load.\n\n${encCode(p)}`}
+function markBackup(p){const pr=p.id===PL.active?PROG:p.prog;p.backup={at:Date.now(),stars:pr.stars,q:Object.values(pr.stats).reduce((a,v)=>a+(v.n||0),0)};store.set('tc-players',PL)}
+function backupState(p){const pr=p.id===PL.active?PROG:p.prog,q=Object.values(pr.stats).reduce((a,v)=>a+(v.n||0),0);if(!p.backup)return q||pr.stars?'Not backed up yet':'Nothing to back up yet';const d=new Date(p.backup.at).toLocaleDateString();return(pr.stars!==p.backup.stars||q!==p.backup.q)?`Backed up ${d} · new progress since then`:`Backed up ${d}`}
 function loadCode(str){const o=decCode(str);const ex=PL.list.find(p=>p.id===o.id);
  if(!ex&&PL.list.length===1&&!name&&!PROG.stars&&!PROG.rounds&&!PROG.lines.length){PL.list=[o];PL.active=o.id;for(const k of Object.keys(PROG))delete PROG[k];Object.assign(PROG,o.prog);o.prog=PROG;name=o.name;saveProg();applyCalm();setName();renderGames();renderDrive();return o}
  if(ex){ex.name=o.name;ex.team=o.team;if(ex.id===PL.active){for(const k of Object.keys(PROG))delete PROG[k];Object.assign(PROG,o.prog);name=o.name;saveProg();applyCalm();setName();renderGames();renderDrive()}else{ex.prog=o.prog;store.set('tc-players',PL)}}
@@ -836,7 +856,7 @@ function renderQ(){const q=RND.q;let ops;
   $('#chk').onclick=()=>{if(RND.done)return;const ok=q.ans.length===q.pick.size&&q.ans.every(r=>q.pick.has(r));document.querySelectorAll('#pks .pk').forEach(b=>{const r=b.dataset.r,a=q.ans.includes(r),p=q.pick.has(r);b.classList.add(a&&p?'ok':p?'no':a?'miss':'x')});$('#chk').hidden=true;finish(ok)}}
  else document.querySelectorAll('#qz .op').forEach(b=>b.onclick=()=>{if(RND.done)return;const o=q.opts[+b.dataset.i];RND.tries++;
   if(o.ok){b.classList.add('ok');finish(RND.tries===1)}else{b.classList.add('no');b.disabled=true;softBuzz();const fb=$('#fb');fb.className='fb no';fb.innerHTML=`<span>${pick(['Almost! Try another one.','Not that one. Try again!','Good try! Pick another.'])}</span>`}})}
-function finish(first){RND.done=true;RND.res[RND.i]=first;const q=RND.q,st=first?PROG.level:0;{const S=PROG.stats[q.ty]||(PROG.stats[q.ty]={n:0,f:0,h:[]});S.n++;if(first)S.f++;S.h.push(first?1:0);if(S.h.length>20)S.h.shift();markDay();saveProg()}if(st){RND.stars+=st;RND.first++;addStars(st);yay();if(!calm()&&Math.random()<.4)confetti()}else chime();
+function finish(first){RND.done=true;RND.res[RND.i]=first;const q=RND.q,st=first?PROG.level:0;{const S=PROG.stats[q.ty]||(PROG.stats[q.ty]={n:0,f:0,h:[]});S.n++;if(first)S.f++;S.h.push(first?1:0);if(S.h.length>20)S.h.shift();markDay();saveProg();if(!finish.p){finish.p=1;askPersist()}}if(st){RND.stars+=st;RND.first++;addStars(st);yay();if(!calm()&&Math.random()<.4)confetti()}else chime();
  document.querySelectorAll('#qz .op').forEach(x=>x.disabled=true);const m=$('.qhead .masc');if(m)m.outerHTML=signalSVG('go',50);
  const fb=$('#fb');fb.className='fb '+(first||!q.multi?'ok':'no');fb.innerHTML=first?`${pick(['Yes!','Correct!','You got it!','Nailed it!','Expert move!'])} <span class="star-pop">${'★'.repeat(st)}</span>`:q.multi?'Good try!':'You got it!';
  $('#ex').innerHTML=`<p class="expl">${esc(q.explain)}${q.explainB?q.explainB.map(r=>badge(r==='S'?'GS':r,26)).join(' '):''}</p>`;
