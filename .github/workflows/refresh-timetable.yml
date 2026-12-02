@@ -1,0 +1,32 @@
+name: Refresh timetable
+# Rebuilds data.json from the MTA's static subway schedule every Monday,
+# so stations and routes stay current when the MTA changes service.
+on:
+  schedule:
+    - cron: "23 9 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download latest MTA schedule (JSON copy of the static GTFS)
+        run: |
+          mkdir -p /tmp/gtfs && cd /tmp/gtfs
+          npm pack mta-gtfs-static --silent
+          tar xzf mta-gtfs-static-*.tgz
+      - name: Build data.json
+        run: python3 tools/build_data.py /tmp/gtfs/package/gtfs_json.zip data.json
+      - name: Commit if changed
+        run: |
+          if git diff --quiet data.json; then echo "No change"; exit 0; fi
+          git config user.name "train-control-bot"
+          git config user.email "train-control-bot@users.noreply.github.com"
+          git add data.json
+          git commit -m "Refresh timetable data"
+          git push

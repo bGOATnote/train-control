@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Train Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, happy, sure of itself: a control room run by a 7-year-old expert
+   IDEA: the rail control center's big track board, handed to him
+   PICTURE: the working board itself: the live map and line strips with trains gliding along
+   COLOUR and TYPE: night board #0e1116 in both themes, the lines' own colours, white; Figtree 800/900
+   LAYOUT: slim top bar (name, NYC clock, trains running), the board fills the screen, big tab bar */
+:root{color-scheme:dark;--bg:#0e1116;--pn:#171b24;--pn2:#222836;--ln:#2c3342;--ink:#f5f7fb;--dim:#a3abbc;--ok:#2fd27a;--no:#ff5a5f;--gold:#ffcf3a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--ln)}
+.who{font-weight:900;font-size:19px;line-height:1.15;text-align:left;padding:6px 0;min-height:44px;flex:1;overflow:hidden}
+.who span,.who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-weight:600;font-size:13px;color:var(--dim)}
+.clk{text-align:right;line-height:1.15}
+.clk b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clk span{display:block;font-size:13px;color:var(--dim);white-space:nowrap}
+.clk i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px;animation:pulse 2s infinite}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim);font-weight:800;font-size:18px}
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);background:#0b0d12}
+nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;min-height:60px;color:var(--dim);font-weight:800;font-size:13px}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=true]{color:var(--ink)}
+nav button[aria-current=true] svg{stroke:var(--gold)}
+.bd{display:inline-grid;place-items:center;flex:none;width:var(--s,30px);height:var(--s,30px);border-radius:28%;background:var(--c);color:var(--t);font-weight:900;font-size:calc(var(--s,30px)*.58);line-height:1;letter-spacing:-.02em}
+.bd.w{font-size:calc(var(--s,30px)*.36)}
+.bd.ex{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
+.chips{display:flex;gap:4px;overflow-x:auto;padding:8px 10px;scrollbar-width:none;flex:none}
+.chips::-webkit-scrollbar{display:none}
+.ch{flex:none;display:grid;justify-items:center;align-content:center;gap:2px;padding:5px;border-radius:14px;min-width:46px;min-height:46px;font-weight:800;font-size:14px}
+.ch small{font-size:13px;color:var(--dim);font-weight:700;white-space:nowrap}
+.ch[aria-pressed=true]{background:var(--pn2);box-shadow:inset 0 0 0 2px #ffffff40}
+.all{padding:0 14px;background:var(--pn2);border-radius:12px;height:34px;display:grid;place-items:center}
+/* map */
+#mapv .chips{position:absolute;top:0;left:0;right:0;z-index:3;background:linear-gradient(#0e1116f0 70%,#0e111600)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.zoom{position:absolute;right:10px;top:72px;display:grid;gap:8px;z-index:3}
+.zoom button{width:46px;height:46px;border-radius:14px;background:var(--pn);border:1px solid var(--ln);font-size:24px;font-weight:800;display:grid;place-items:center}
+.hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--pn);border:1px solid var(--ln);border-radius:99px;padding:10px 18px;font-weight:800;white-space:nowrap;z-index:2;pointer-events:none}
+/* sheet */
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;max-width:540px;margin:0 auto;background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:16px;box-shadow:0 20px 60px #000c;z-index:6;max-height:64%;overflow:auto;animation:up .22s ease-out}
+.sheet .x{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:26px;color:var(--dim)}
+.sh-h{display:flex;gap:14px;align-items:center;padding-right:40px}
+.sh-h h2{margin:0;font-size:24px;line-height:1.1;font-weight:900;text-wrap:balance}
+.sh-h p{margin:2px 0 0;color:var(--dim);font-weight:700}
+.sh-h p.qt{color:var(--ink)}
+.big{margin:14px 0 4px;font-size:20px;font-weight:800}
+.big em{font-style:normal;color:var(--gold);white-space:nowrap}
+.then{color:var(--dim);margin:6px 0 0}
+.arr{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.arr li{display:flex;align-items:center;gap:10px;font-weight:700}
+.arr li .tx{flex:1}
+.arr li b{white-space:nowrap;color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:46px;padding:0 18px;border-radius:14px;background:var(--pn2);font-weight:800;border:1px solid var(--ln)}
+.btn.go{background:var(--gold);color:#111;border-color:transparent}
+.lines{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.note{font-size:13px;color:var(--dim);margin:12px 0 0}
+/* line view */
+.lv-top{flex:none;border-bottom:1px solid var(--ln)}
+.lv-h{display:flex;align-items:center;gap:12px;padding:2px 16px 8px}
+.lv-h h2{margin:0;font-size:20px;font-weight:900;line-height:1.1}
+.lv-h p{margin:2px 0 0;color:var(--dim);font-weight:700;font-size:14px}
+.vars{display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none}
+.vars button{flex:none;white-space:nowrap;min-height:40px;padding:0 12px;border-radius:12px;background:var(--pn2);font-weight:800;font-size:14px}
+.vars button[aria-pressed=true]{background:var(--ink);color:#111}
+.legend{display:flex;justify-content:space-between;gap:12px;padding:0 16px 10px;font-size:14px;font-weight:800;color:var(--dim)}
+.legend b{color:var(--ink)}
+.lv-s{flex:1;overflow:auto;position:relative;overscroll-behavior:contain}
+.strip{position:relative;padding:10px 0 80px}
+.st{display:flex;align-items:center;gap:10px;height:50px;width:100%;text-align:left;padding:0 16px 0 0;position:relative}
+.st .trk{width:84px;height:100%;position:relative;flex:none}
+.st .trk::before,.st .trk::after{content:"";position:absolute;top:0;bottom:0;width:6px;background:var(--lc);left:22px}
+.st .trk::after{left:56px}
+.st.first .trk::before,.st.first .trk::after{top:50%}
+.st.last .trk::before,.st.last .trk::after{bottom:50%}
+.st .dot{position:absolute;left:16px;top:50%;width:52px;height:16px;margin-top:-8px;border-radius:9px;background:#fff;border:3px solid var(--bg);z-index:1}
+.st .nm{flex:1;font-weight:800;font-size:16px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st.first .nm,.st.last .nm{font-size:19px;font-weight:900}
+.st .xf{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
+.st:active{background:var(--pn)}
+.trains{position:absolute;left:0;top:10px;width:84px;height:0;z-index:2}
+.tn{position:absolute;left:0;top:0;width:30px;height:30px;padding:0;transition:transform 1s linear;filter:drop-shadow(0 2px 6px #000c)}
+.tn.new{transition:none}
+.tn .bd{--s:30px}
+.tn::after{content:"";position:absolute;left:50%;margin-left:-6px;border:6px solid transparent}
+.tn.up::after{top:-11px;border-bottom-color:#fff}
+.tn.dn::after{bottom:-11px;border-top-color:#fff}
+.tn.sel .bd{box-shadow:0 0 0 3px #fff}
+/* quiz */
+.qz{flex:1;overflow:auto;padding:12px 16px 40px}
+.qz-in{max-width:620px;margin:0 auto}
+.score{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--pn);border:1px solid var(--ln);border-radius:99px;padding:6px 14px;font-weight:800;font-size:15px}
+.pill b{color:var(--gold);font-variant-numeric:tabular-nums}
+.types{display:flex;gap:6px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;scrollbar-width:none}
+.types button{flex:none;min-height:42px;padding:0 14px;border-radius:12px;background:var(--pn);border:1px solid var(--ln);font-weight:800;font-size:14px}
+.types button[aria-pressed=true]{background:var(--ink);color:#111}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:24px;padding:20px;margin-top:14px;position:relative}
+.qt{font-size:20px;font-weight:800;margin:0;padding-right:48px;text-wrap:balance}
+.say{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:12px;background:var(--pn2);display:grid;place-items:center}
+.say svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sign{margin:16px 0 4px;background:#000;border-top:5px solid #fff;padding:14px 16px;border-radius:6px;font-weight:900;font-size:clamp(22px,6vw,32px);line-height:1.1;text-wrap:balance}
+.sign small{display:block;font-size:14px;color:var(--dim);font-weight:700;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:16px}
+.pk{height:56px;border-radius:14px;display:grid;place-items:center;background:var(--pn2);border:2px solid transparent}
+.pk[aria-pressed=true]{border-color:#fff;background:#3a4357}
+.pk.ok{border-color:var(--ok);background:#173b29}
+.pk.no{border-color:var(--no);background:#40191b}
+.pk.miss{border-color:var(--ok);border-style:dashed}
+.opts{display:grid;gap:10px;margin-top:16px}
+.op{min-height:56px;border-radius:16px;background:var(--pn2);border:2px solid var(--ln);font-weight:800;font-size:18px;text-align:left;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.op.ok{border-color:var(--ok);background:#173b29}
+.op.no{border-color:var(--no);background:#40191b;animation:shake .35s}
+.op:disabled{cursor:default}
+.ops4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.ops4 .op{justify-content:center;padding:10px 0;min-height:84px}
+.mini{display:grid;gap:0;margin-top:14px}
+.mini div{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;height:40px}
+.mini div::before{content:"";width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff30;flex:none}
+.fb{margin:16px 0 0;font-size:19px;font-weight:900;min-height:1.4em}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+.fb span{display:block;font-weight:700;font-size:16px;color:var(--ink)}
+/* drive */
+.dv{flex:1;overflow:auto;padding:12px 16px 40px}
+.dv-in{max-width:620px;margin:0 auto}
+.dv h2{font-size:24px;font-weight:900;margin:4px 0 4px}
+.dv .sub{color:var(--dim);font-weight:700;margin:0 0 12px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.lgrid button{height:72px;border-radius:16px;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center}
+.lgrid button[aria-pressed=true]{background:var(--pn2);box-shadow:inset 0 0 0 2px #fff}
+.dirs{display:grid;gap:10px;margin-top:16px}
+.cab-h{display:flex;align-items:center;gap:12px}
+.cab-h div{flex:1}
+.cab-h h2{margin:0;font-size:20px}
+.cab-h p{margin:0;color:var(--dim);font-weight:700}
+.prog{display:flex;align-items:center;overflow-x:auto;margin:16px -16px 0;padding:14px 16px;scrollbar-width:none;gap:0}
+.prog::-webkit-scrollbar{display:none}
+.prog i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--pn2);border:3px solid var(--bg);position:relative}
+.prog i+i{margin-left:14px}
+.prog i+i::before{content:"";position:absolute;right:13px;top:3px;width:14px;height:4px;background:var(--pn2)}
+.prog i.done{background:var(--lc)}
+.prog i.done::before{background:var(--lc)}
+.prog i.now{width:26px;height:26px;background:#fff;box-shadow:0 0 0 4px var(--lc)}
+.prog i.now::before{top:8px}
+.res{text-align:center;padding:10px 0}
+.scene{position:relative;height:96px;margin:14px -16px 0;overflow:hidden;background:linear-gradient(#0e1116 0 62%,#3a3f4a 62% 66%,#1c2029 66% 100%)}
+.scene::after{content:"";position:absolute;left:0;right:0;bottom:22px;height:3px;background:repeating-linear-gradient(90deg,#596071 0 18px,transparent 18px 30px)}
+.car{position:absolute;left:50%;bottom:24px;width:300px;margin-left:-150px;transition:transform 1.2s cubic-bezier(.55,0,.9,.6)}
+.car.go{transform:translateX(120vw)}
+.car.in{animation:arrive 1s cubic-bezier(.1,.5,.3,1)}
+@keyframes arrive{from{transform:translateX(-120vw)}}
+.res .bd{margin:10px auto}
+.res h2{font-size:30px}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+/* dialog + confetti */
+.dlg{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:20;padding:20px}
+.dlg form{background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:20px;width:min(420px,100%);display:grid;gap:12px}
+.dlg label{font-weight:900;font-size:20px}
+.dlg input{font:inherit;font-size:18px;font-weight:700;padding:12px 14px;border-radius:12px;border:2px solid var(--ln);background:var(--bg);color:var(--ink)}
+.dlg p{margin:0;color:var(--dim);font-size:14px}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+#cf span{position:absolute;top:-30px;width:22px;height:22px;border-radius:28%;animation:fall 1.5s ease-in forwards}
+.clk i.sched{background:#f5a524}
+.lv{color:var(--ok);font-weight:900}
+.tk{font-size:15px;color:var(--dim);font-weight:700;white-space:nowrap}
+.ch{position:relative}
+.ch.al::after{content:"";position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px var(--bg)}
+.lv-h>div{flex:1}
+#lvAl{padding:0 16px 8px}#lvAl:empty{display:none}
+.alb{min-height:40px;padding:0 12px;border-radius:12px;border:2px solid var(--gold);color:var(--gold);font-weight:800;font-size:14px;white-space:nowrap}
+.al-i{border-top:1px solid var(--ln);padding:12px 0 2px;margin-top:12px}
+.al-i small{display:block;color:var(--gold);font-weight:800;font-size:13px}
+.al-i p{margin:4px 0 0;font-weight:700;line-height:1.5}
+.al-i .bd{vertical-align:-5px}
+.load{margin:auto;font-weight:800;color:var(--dim);text-align:center;padding:20px}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tn,.car{transition:none}.car.in{animation:none}.sheet,.op.no,.clk i{animation:none}#cf{display:none}}
+@media (min-width:700px){.who{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <button class="who" id="who" aria-label="Change name"><span id="whoT">Train Control</span><small>Tap to put your name here</small></button>
+ <div class="clk"><b id="clock">--:--</b><span><i></i><span id="count" style="display:inline">loading…</span></span></div>
+ <button class="ib" id="info" aria-label="About this game">i</button>
+</header>
+<main>
+ <section class="view on" id="mapv" aria-label="Live map">
+  <div class="chips" id="mapChips"></div>
+  <canvas id="cv" aria-label="Map of every subway line with moving trains"></canvas>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Whole city" style="font-size:15px">All</button></div>
+  <div class="hint" id="hint">Tap any train to see where it's going</div>
+ </section>
+ <section class="view" id="linev" aria-label="Line view">
+  <div class="lv-top"><div class="chips" id="lineChips"></div><div id="lvHead"></div></div>
+  <div class="lv-s" id="lvS"><div class="strip" id="strip"></div></div>
+ </section>
+ <section class="view" id="quizv" aria-label="Quiz"><div class="qz"><div class="qz-in" id="qz"></div></div></section>
+ <section class="view" id="drivev" aria-label="Drive a train"><div class="dv"><div class="dv-in" id="dv"></div></div></section>
+ <div class="sheet" id="sheet" hidden><button class="x" id="sheetX" aria-label="Close">×</button><div id="sheetB"></div></div>
+ <div class="load" id="load" style="position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9">Loading every train in New York…</div>
+</main>
+<nav>
+ <button data-v="mapv" aria-current="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>Live map</button>
+ <button data-v="linev"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><rect x="8" y="4" width="8" height="5" rx="2"/><circle cx="12" cy="14" r="2"/><circle cx="12" cy="19.5" r="2"/></svg>Lines</button>
+ <button data-v="quizv"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>Quiz</button>
+ <button data-v="drivev"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8 21l2-4m6 4-2-4"/><circle cx="9" cy="13.5" r=".6"/><circle cx="15" cy="13.5" r=".6"/></svg>Drive</button>
+</nav>
+</div>
+<div class="dlg" id="dlg" hidden><form id="dlgF"><label for="nm">Who's running the trains?</label><input id="nm" maxlength="16" autocomplete="off" placeholder="First name"><p>It shows at the top and in the train announcements.</p><button class="btn go" type="submit">Save</button></form></div>
+<div id="cf"></div>
+<script src="live.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ALIAS={'6X':'6','7X':'7','FX':'F'};
+const base=r=>ALIAS[r]||r;
+const ORDER=['1','2','3','4','5','6','7','A','C','E','B','D','F','M','G','J','Z','L','N','Q','R','W','GS','FS','H','SI'];
+const QR=['1','2','3','4','5','6','7','A','C','E','B','D','F','M','G','J','L','N','Q','R','W'];
+const CAP={GS:'42 St',FS:'Franklin',H:'Rockaway',SI:'Staten Is'};
+const ROW=50;
+let D,ST,PAT,RT,GROUPS=[],GOF=[],CXG=new Map(),LINES={},LSET={};
+let view='mapv',name=store.get('tc-name',''),SOUND=store.get('tc-sound',true);
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function badge(r,sz=30){const b=base(r),x=RT[b]||RT[r];const lab=b==='SI'?'SIR':x[0];return `<span class="bd${r!==b?' ex':''}${lab.length>1?' w':''}" style="--c:#${x[1]};--t:#${x[2]};--s:${sz}px">${esc(lab)}</span>`}
+const sayName=r=>{const b=base(r);return b==='GS'||b==='FS'||b==='H'?'S shuttle':b==='SI'?'Staten Island Railway':RT[b][0]};
+const lc=r=>'#'+RT[base(r)][1];
+const art=r=>{const n=sayName(r);return /^[AEFHILMNORSX]$/.test(n)||/^S shuttle/.test(n)?'an':'a'};
+const SPK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/>',SPK_ON=SPK+'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',SPK_OFF=SPK+'<path d="m17 9 5 6m0-6-5 6"/></svg>';
+
+/* ---------- time ---------- */
+const FMT=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+const CLK=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+function ny(){const p={};for(const x of FMT.formatToParts(new Date()))p[x.type]=x.value;let h=+p.hour;if(h===24)h=0;return{y:+p.year,m:+p.month,d:+p.day,t:h*3600+(+p.minute)*60+(+p.second)+(Date.now()%1000)/1000}}
+function svc(y,m,d){const dt=new Date(Date.UTC(y,m-1,d));const k=''+dt.getUTCFullYear()+String(dt.getUTCMonth()+1).padStart(2,'0')+String(dt.getUTCDate()).padStart(2,'0');if(D.cal[k])return D.cal[k];const w=dt.getUTCDay();return w===0?'Sunday':w===6?'Saturday':'Weekday'}
+const CACHE={};
+function tripsOf(s){if(CACHE[s])return CACHE[s];const out=[];for(const row of D.tr[s]||[]){const pi=row[0],ds=row[1],dd=row[2],P=PAT[pi];const med=P.off[P.off.length-1]||1;let a=0;ds.forEach((d,j)=>{a+=d;const tot=Math.max(1,med+(dd?dd[j]:0));out.push({p:pi,s:a*30,e:(a+tot)*30,k:tot/med,id:s.slice(0,2)+out.length})})}return CACHE[s]=out}
+let ACT=[],actAt=-1e9,actKey='';
+function active(){const n=ny(),key=n.y+'-'+n.m+'-'+n.d;if(key!==actKey||Math.abs(n.t-actAt)>5){actKey=key;actAt=n.t;ACT=windowTrips(n,n.t-60,n.t+60)}return{list:ACT,t:n.t}}
+function windowTrips(n,a,b){const L=[];for(const t of tripsOf(svc(n.y,n.m,n.d)))if(t.s<=b&&t.e>=a)L.push({...t,sh:0});for(const t of tripsOf(svc(n.y,n.m,n.d-1)))if(t.e>86400&&t.s-86400<=b&&t.e-86400>=a)L.push({...t,sh:-86400,id:'y'+t.id});return L}
+function pos(tr,t){const o=PAT[tr.p].off,rel=(t-tr.s-tr.sh)/30/tr.k;if(rel<0||rel>o[o.length-1])return null;let lo=0,hi=o.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(o[m]<=rel)lo=m;else hi=m}const sp=o[hi]-o[lo];return{i:lo,j:hi,f:sp>0?Math.min(1,Math.max(0,(rel-o[lo])/sp)):0}}
+const atStop=(tr,i)=>tr.s+tr.sh+PAT[tr.p].off[i]*30*tr.k;
+const mins=s=>s<45?'now':Math.round(s/60)+' min';
+const dest=P=>GROUPS[GOF[P.st[P.st.length-1]]].name;
+
+/* ---------- live feed ---------- */
+const MTA='https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/';
+const FEEDS={'nyct%2Fgtfs':['1','2','3','4','5','6','7','GS'],'nyct%2Fgtfs-ace':['A','C','E','H','FS'],'nyct%2Fgtfs-bdfm':['B','D','F','M'],'nyct%2Fgtfs-g':['G'],'nyct%2Fgtfs-jz':['J','Z'],'nyct%2Fgtfs-l':['L'],'nyct%2Fgtfs-nqrw':['N','Q','R','W'],'nyct%2Fgtfs-si':['SI']};
+const LIVE={by:{},trips:[],at:0,alerts:[],alAt:0,busy:false};
+const SIDX=new Map(),PREV=new Map();
+const nowU=()=>Date.now()/1000;
+const liveOn=()=>LIVE.trips.length>0&&nowU()-LIVE.at<150;
+function routeOf(r){if(!r)return null;if(RT[r])return r;if(r==='SS'||r==='SIR')return'SI';if(/^\dX$/.test(r)&&RT[r[0]])return r[0];return null}
+function staleRoutes(){const n=nowU(),s=new Set();for(const[f,rs]of Object.entries(FEEDS)){const x=LIVE.by[f];if(!x||n-x.at>=150)rs.forEach(r=>s.add(r))}return s}
+function prevOf(r,d,nx,fo){const key=r+'|'+d+'|'+nx+'|'+fo;if(PREV.has(key))return PREV.get(key);let res=null;const rb=base(r);
+ const tests=[P=>P.rb===rb&&P.d===d,P=>P.d===d];
+ outer:for(const ok of tests)for(const need of fo==null?[false]:[true,false])for(const P of PAT){if(!ok(P))continue;const st=P.st;for(let k=1;k<st.length;k++)if(st[k]===nx&&(!need||st[k+1]===fo)){res={p:st[k-1],run:Math.max(60,(P.off[k]-P.off[k-1])*30)};break outer}}
+ PREV.set(key,res);return res}
+function prep(F){const out=[],tday=ny().t;
+ for(const t of F.trips){const r=routeOf(t.r);if(!r||!t.stu.length)continue;const up=[];
+  for(const u of t.stu){const i=SIDX.get(u.s.replace(/[NS]$/,''));if(i==null)continue;const a=u.a||u.d,dd=u.d||u.a;if(!a)continue;if(up.length&&up[up.length-1].s===i)continue;up.push({s:i,a,d:Math.max(a,dd),tk:u.tk})}
+  if(!up.length)continue;const s0=t.stu[0].s,dir=/S$/.test(s0)?1:/N$/.test(s0)?0:(t.dir===3?1:0);
+  let dif=tday-parseInt(t.id,10)*.6;if(dif<-43200)dif+=86400;if(dif>43200)dif-=86400;
+  const pv=prevOf(r,dir,up[0].s,up[1]?up[1].s:null);
+  out.push({id:t.id,r,rb:base(r),d:dir,up,asg:t.asg,veh:!!F.veh.get(t.id),started:!(dif<-60),prev0:pv?pv.p:null,run0:pv?pv.run:90})}
+ return out}
+function liveTrains(){const n=nowU(),T=[];
+ for(const Lt of LIVE.trips){const up=Lt.up;let k=0;while(k<up.length&&up[k].d<n-5)k++;if(k>=up.length)continue;const u=up[k],o={id:Lt.id,r:Lt.r,rb:Lt.rb,d:Lt.d,L:Lt,k};
+  if(u.a<=n){T.push({...o,prev:u.s,next:u.s,f:0});continue}
+  const eta=u.a-n;
+  if(k===0&&(!Lt.started||Lt.prev0==null)){if((Lt.veh||Lt.asg)&&eta<240)T.push({...o,prev:u.s,next:u.s,f:0});continue}
+  const prev=k>0?up[k-1].s:Lt.prev0,run=k>0?Math.max(30,u.a-up[k-1].d):Lt.run0;
+  if(eta>run){if(k===0&&eta>run+300)continue;T.push({...o,prev,next:prev,f:0});continue}
+  T.push({...o,prev,next:u.s,f:Math.min(1,Math.max(0,1-eta/run))})}
+ return T}
+function schedTrains(only){const {list,t}=active(),T=[];for(const tr of list){const P=PAT[tr.p];if(only&&!only.has(P.rb))continue;const q=pos(tr,t);if(!q)continue;T.push({id:tr.id,r:P.r,rb:P.rb,d:P.d,prev:P.st[q.i],next:P.st[q.j],f:q.f,S:tr,q})}return T}
+let TC=null,TCat=-1;
+function trainsNow(){const n=performance.now();if(TC&&n-TCat<40)return TC;if(liveOn()){const st=staleRoutes();TC=liveTrains();if(st.size)TC=TC.concat(schedTrains(st))}else TC=schedTrains();TCat=n;return TC}
+function details(T){if(T.L){const n=nowU(),U=T.L.up;return{live:true,up:U.slice(T.k).map(u=>[u.s,u.a-n,u.tk]),dest:GROUPS[GOF[U[U.length-1].s]].name}}
+ const P=PAT[T.S.p],{t}=active(),j=T.q.j;return{up:P.st.slice(j).map((s,i)=>[s,atStop(T.S,j+i)-t,'']),dest:dest(P)}}
+function alertsFor(r){return LIVE.alerts.filter(a=>a.rs.some(x=>{const y=x==='S'?null:routeOf(x);return y&&base(y)===r}))}
+function markAlerts(){document.querySelectorAll('#mapChips .ch,#lineChips .ch').forEach(c=>c.classList.toggle('al',!!c.dataset.r&&alertsFor(c.dataset.r).length>0));renderAlPill()}
+async function poll(force){if(LIVE.busy||!D||!window.GTFSRT)return;if(!force&&(document.hidden||!(view==='mapv'||view==='linev')))return;LIVE.busy=true;
+ try{const n=nowU(),keys=Object.keys(FEEDS);
+  const res=await Promise.allSettled(keys.map(f=>fetch(MTA+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})));
+  res.forEach((r,i)=>{if(r.status!=='fulfilled')return;try{const F=GTFSRT.parseFeed(r.value);if(F.ts&&Math.abs(n-F.ts)<600)LIVE.by[keys[i]]={at:n,trips:prep(F)}}catch(e){console.warn(e)}});
+  const all=[];for(const f of keys){const x=LIVE.by[f];if(x&&n-x.at<150)all.push(...x.trips)}
+  if(all.length){LIVE.trips=all;LIVE.at=n}
+  if(n-LIVE.alAt>120){LIVE.alAt=n;try{const r=await fetch(MTA+'camsys%2Fsubway-alerts',{cache:'no-store'});if(r.ok){const F=GTFSRT.parseFeed(await r.arrayBuffer());LIVE.alerts=F.alerts.filter(a=>a.head&&(!a.per.length||a.per.some(([s0,e0])=>s0<=n&&(!e0||e0>=n))));markAlerts()}}catch(e){}}
+ }catch(e){}finally{LIVE.busy=false;TC=null;dirty=true;tick()}}
+setInterval(()=>poll(),30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+
+/* ---------- setup ---------- */
+function init(d){
+ D=d;RT=d.rt;
+ ST=d.st.map(s=>({name:s[0],lat:s[1]/1e5,lon:s[2]/1e5,cx:s[3],id:s[4]}));
+ PAT=d.pat.map(p=>({r:p[0],rb:base(p[0]),d:p[1],st:p[2],off:p[3]}));
+ const GK=new Map();
+ ST.forEach((s,i)=>{const k=s.cx+'|'+s.name;let g=GK.get(k);if(g==null){g=GROUPS.length;GK.set(k,g);GROUPS.push({name:s.name,m:[],rs:new Set(),cx:s.cx})}GROUPS[g].m.push(i);GOF[i]=g;(d.sv[i]||[]).forEach(r=>GROUPS[g].rs.add(r))});
+ GROUPS.forEach((g,i)=>{g.rs=ORDER.filter(r=>g.rs.has(r));if(!CXG.has(g.cx))CXG.set(g.cx,[]);CXG.get(g.cx).push(i)});
+ for(const r of ORDER)if(d.can[r]){LINES[r]=variants(r,'0');LSET[r]=new Set(LINES[r].flatMap(pi=>PAT[pi].st))}
+ ST.forEach((x,i)=>SIDX.set(x.id,i));
+ setName();buildChips();fitMap();renderLine();renderQuiz(true);renderDrive();
+ $('#load').remove();tick();setInterval(tick,1000);requestAnimationFrame(loop);
+ poll(true);
+}
+function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1':'0']||[]).slice().sort((a,b)=>PAT[b].st.length-PAT[a].st.length);const keep=[];for(const pi of ids)if(!keep.some(k=>PAT[pi].st.every(x=>PAT[k].st.includes(x))))keep.push(pi);return keep}
+function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
+
+/* ---------- header ---------- */
+function setName(){$('#whoT').textContent=name?name+"'s Train Control":'Train Control';$('#who small').textContent=name?'Every train, right now':'Tap to add your name'}
+$('#who').onclick=()=>{$('#nm').value=name;$('#dlg').hidden=false;setTimeout(()=>$('#nm').focus(),50)};
+$('#dlgF').onsubmit=e=>{e.preventDefault();name=$('#nm').value.trim().slice(0,16);store.set('tc-name',name);setName();$('#dlg').hidden=true};
+$('#dlg').onclick=e=>{if(e.target.id==='dlg')$('#dlg').hidden=true};
+$('#info').onclick=()=>openSheet({type:'info'});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));closeSheet();if(v==='mapv')dirty=true;if(v==='linev')tickLine(true);if(v==='mapv'||v==='linev')poll()}
+
+/* ---------- chips ---------- */
+function chip(r,pressed){return `<button class="ch" data-r="${r}" aria-pressed="${pressed}" aria-label="${esc(sayName(r))} ${CAP[r]?esc(CAP[r]):''}">${badge(r,34)}${CAP[r]?'<small>'+CAP[r]+'</small>':''}</button>`}
+function buildChips(){
+ const rs=ORDER.filter(r=>LINES[r]);
+ $('#mapChips').innerHTML=`<button class="ch" data-r="" aria-pressed="true"><span class="all">All</span></button>`+rs.map(r=>chip(r,false)).join('');
+ $('#mapChips').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;MAP.filter=b.dataset.r||null;$('#mapChips').querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',x===b));MAP.follow=false;closeSheet();if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();dirty=true};
+ $('#lineChips').innerHTML=rs.map(r=>chip(r,r===LV.r)).join('');
+ $('#lineChips').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;LV.r=b.dataset.r;LV.v=0;store.set('tc-line',LV.r);renderLine()};
+ markAlerts();
+}
+
+/* ---------- map ---------- */
+const MAP={s:1,tx:0,ty:0,fit:1,sel:null,follow:false,filter:null,pts:[],stp:[]};
+const cv=$('#cv'),cx=cv.getContext('2d');let dirty=true,last=0;
+const K=Math.cos(40.75*Math.PI/180);
+const wx=s=>(s.lon+74)*K*100,wy=s=>(41-s.lat)*100;
+function bbox(ids){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of ids){const x=wx(ST[i]),y=wy(ST[i]);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return[a,b,c,d]}
+function fitTo(ids,pad=.86){const W=cv.clientWidth||360,H=(cv.clientHeight||600)-60;const[a,b,c,d]=bbox(ids);const s=Math.min(W/Math.max(c-a,.5),H/Math.max(d-b,.5))*pad;MAP.s=s;MAP.tx=W/2-(a+c)/2*s;MAP.ty=60+H/2-(b+d)/2*s}
+function fitMap(){fitTo(ST.map((s,i)=>i).filter(i=>ST[i].lon>-74.05));MAP.fit=MAP.s}
+function zoomAt(x,y,f){const ns=Math.min(MAP.fit*60,Math.max(MAP.fit*.5,MAP.s*f));const X=(x-MAP.tx)/MAP.s,Y=(y-MAP.ty)/MAP.s;MAP.s=ns;MAP.tx=x-X*ns;MAP.ty=y-Y*ns;dirty=true}
+function drawMap(){
+ const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(3,devicePixelRatio||1);if(!W||!H)return;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+ const z=MAP.s/MAP.fit,lw=Math.max(2.5,Math.min(8,2.6*Math.sqrt(z))),S=MAP.s,TX=MAP.tx,TY=MAP.ty,F=MAP.filter;
+ cx.lineCap='round';cx.lineJoin='round';
+ const order=Object.keys(LINES).sort((a,b)=>(a===F)-(b===F));
+ for(const r of order){cx.globalAlpha=F&&F!==r?.16:1;cx.strokeStyle=lc(r);cx.lineWidth=lw;for(const pi of LINES[r]){cx.beginPath();PAT[pi].st.forEach((s,k)=>{const x=wx(ST[s])*S+TX,y=wy(ST[s])*S+TY;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}}
+ cx.globalAlpha=1;MAP.stp=[];
+ if(z>1.5){const seen=new Set(),rr=Math.min(6,1.6+z*.35);cx.lineWidth=1.8;cx.font=`800 ${z>5?14:12}px Figtree,system-ui,sans-serif`;
+  ST.forEach((s,i)=>{const x=wx(s)*S+TX,y=wy(s)*S+TY;if(x<-40||y<-20||x>W+40||y>H+20)return;const g=GOF[i];if(F&&!LSET[F].has(i))return;MAP.stp.push([x,y,g]);cx.fillStyle='#0e1116';cx.strokeStyle='#fff';cx.beginPath();cx.arc(x,y,rr,0,7);cx.fill();cx.stroke();if(z>3.2&&!seen.has(g)){seen.add(g);cx.fillStyle='#0e1116';cx.lineWidth=4;cx.strokeStyle='#0e1116';cx.strokeText(s.name,x+rr+5,y+4);cx.fillStyle='#e9edf5';cx.fillText(s.name,x+rr+5,y+4);cx.lineWidth=1.8}})}
+ const TT=trainsNow();MAP.pts=[];let sel=null;
+ const R=Math.max(4.5,Math.min(13,3.6*Math.sqrt(z)));
+ for(const T of TT){if(F&&T.rb!==F)continue;const a=ST[T.prev],b=ST[T.next];
+  const ax=wx(a),ay=wy(a),bx=wx(b),by=wy(b);let X=(ax+(bx-ax)*T.f)*S+TX,Y=(ay+(by-ay)*T.f)*S+TY;const dx=bx-ax,dy=by-ay,Ln=Math.hypot(dx,dy);if(Ln>0){const o=lw*.9;X+=-dy/Ln*o;Y+=dx/Ln*o}
+  if(T.id===MAP.sel)sel=[X,Y,T];if(X<-20||Y<-20||X>W+20||Y>H+20)continue;MAP.pts.push([X,Y,T])}
+ if(MAP.follow&&sel){MAP.tx+=W/2-sel[0];MAP.ty+=H*(SH?.32:.5)-sel[1]}
+ for(const[X,Y,T]of MAP.pts){const x=RT[T.rb];cx.fillStyle='#'+x[1];cx.strokeStyle='#fff';cx.lineWidth=R>8?2.2:1.6;
+  if(R>=9){const h=R*2;rr(X-R,Y-R,h,h,R*.5);cx.fill();cx.stroke();cx.fillStyle='#'+x[2];cx.font=`900 ${Math.round(R*1.1)}px Figtree,system-ui,sans-serif`;cx.textAlign='center';cx.fillText(T.rb==='SI'?'SIR':x[0],X,Y+R*.4);cx.textAlign='start'}
+  else{cx.beginPath();cx.arc(X,Y,R,0,7);cx.fill();cx.stroke()}}
+ if(sel){const[X,Y]=sel;cx.strokeStyle='#ffcf3a';cx.lineWidth=3;cx.beginPath();cx.arc(X,Y,R+7,0,7);cx.stroke()}
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function loop(ts){if(view==='mapv'&&(dirty||ts-last>(MAP.s/MAP.fit>2.5||MAP.follow?50:180))){drawMap();dirty=false;last=ts}requestAnimationFrame(loop)}
+new ResizeObserver(()=>{dirty=true}).observe(cv);
+{const P=new Map();let g=null,moved=0;
+ const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,xy(e));if(P.size===1){moved=0;g={x:P.get(e.pointerId)[0],y:P.get(e.pointerId)[1],tx:MAP.tx,ty:MAP.ty}}else if(P.size===2){const[a,b]=[...P.values()];g={pin:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s:MAP.s,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,tx:MAP.tx,ty:MAP.ty};moved=99}});
+ cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,xy(e));
+  if(P.size>=2&&g.pin){const[a,b]=[...P.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const ns=Math.min(MAP.fit*60,Math.max(MAP.fit*.5,g.s*d/g.pin));const X=(g.mx-g.tx)/g.s,Y=(g.my-g.ty)/g.s;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;MAP.s=ns;MAP.tx=mx-X*ns;MAP.ty=my-Y*ns;MAP.follow=false;dirty=true}
+  else if(P.size===1&&!g.pin){const[x,y]=P.get(e.pointerId);const dx=x-g.x,dy=y-g.y;moved=Math.max(moved,Math.hypot(dx,dy));if(moved>7){MAP.tx=g.tx+dx;MAP.ty=g.ty+dy;MAP.follow=false;dirty=true}}});
+ const end=e=>{if(!P.has(e.pointerId))return;const p=P.get(e.pointerId);P.delete(e.pointerId);if(P.size===0){if(moved<=7&&e.type==='pointerup')tap(p[0],p[1]);g=null}else if(P.size===1){const[q]=[...P.values()];g={x:q[0],y:q[1],tx:MAP.tx,ty:MAP.ty};moved=99}};
+ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+ cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=xy(e);zoomAt(x,y,Math.exp(-e.deltaY*.0018))},{passive:false});
+}
+function tap(x,y){let best=null,bd=26;for(const p of MAP.pts){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=p}}
+ $('#hint').hidden=true;
+ if(best){MAP.sel=best[2].id;openSheet({type:'train',id:best[2].id});dirty=true;return}
+ let bs=null;bd=20;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}
+ if(bs){openSheet({type:'stn',g:bs[2]});return}
+ MAP.sel=null;MAP.follow=false;closeSheet();dirty=true}
+$('#zin').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.6);
+$('#zout').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1/1.6);
+$('#zfit').onclick=()=>{MAP.follow=false;if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();dirty=true};
+
+/* ---------- sheet ---------- */
+let SH=null;
+function openSheet(o){SH=o;shLast='';$('#sheet').hidden=false;renderSheet()}
+function closeSheet(){SH=null;$('#sheet').hidden=true;if(MAP.sel){MAP.sel=null;MAP.follow=false;dirty=true}document.querySelectorAll('.tn.sel').forEach(e=>e.classList.remove('sel'))}
+$('#sheetX').onclick=closeSheet;
+function findT(id){return trainsNow().find(x=>x.id===id)}
+let shLast='';
+function setB(h){if(h!==shLast){shLast=h;$('#sheetB').innerHTML=h;return true}return false}
+function richAlert(t){return esc(t).replace(/\[([A-Z0-9]{1,3})\]/g,(m,x)=>{const y=x==='S'?'GS':x==='SIR'?'SI':routeOf(x);return y&&RT[base(y)]?badge(y,22):m}).replace(/\n+/g,'<br>')}
+function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
+ if(SH.type==='info'){B.innerHTML=`<div class="sh-h"><h2>How this works</h2></div>${liveOn()?`<p><b>Live:</b> every dot is a real train, placed using the MTA's live train feed. It updates every 30 seconds.</p>`:`<p>The live train feed isn't reachable right now, so trains are placed where the timetable (${esc(D.v.split('-').slice(1,3).join(' '))} schedule) says they should be.</p>`}<p class="note">Gold dots on the line buttons mean a service change right now. Made for fun, not by the MTA. Data: MTA, under its developer terms.</p>`;return}
+ if(SH.type==='alerts'){const al=alertsFor(SH.r);B.innerHTML=`<div class="sh-h">${badge(SH.r,48)}<div><h2>Service changes</h2><p>${al.length} right now</p></div></div>${al.map(a=>`<div class="al-i">${a.type?`<small>${esc(a.type)}</small>`:''}<p>${richAlert(a.head)}</p></div>`).join('')||'<p class="then">Good service. No changes right now.</p>'}`;return}
+ if(SH.type==='train'){const T=findT(SH.id);if(!T){B.innerHTML=`<div class="sh-h"><h2>That train finished its trip</h2></div><p class="then">It reached the last stop. Pick another one!</p>`;return}
+  const Dt=details(T),up=Dt.up;if(!up.length){B.innerHTML='<div class="sh-h"><h2>Train is at the end of the line</h2></div>';return}
+  const nx=up[0],here=nx[1]<=15,nm=esc(gname(GOF[nx[0]])),tk=nx[2]?` <span class="tk">track ${esc(nx[2])}</span>`:'';
+  const then=up.slice(1,4).map(u=>esc(gname(GOF[u[0]])));const ex=T.r!==T.rb?' express':'';
+  B.innerHTML=`<div class="sh-h">${badge(T.r,56)}<div><h2>to ${esc(Dt.dest)}</h2><p>${esc(sayName(T.r))}${ex} train · ${Dt.live?'<b class="lv">LIVE</b>':'timetable'} · ${up.length===1?'last stop next':up.length+' stops to go'}</p></div></div>
+  <p class="big">${here?`At ${nm} <em>now</em>`:`Next stop: ${nm} <em>${mins(nx[1])}</em>`}${tk}</p>
+  ${then.length?`<p class="then">Then ${then.join(' → ')}${up.length>4?' …':''}</p>`:'<p class="then">That is the last stop.</p>'}
+  <div class="row">${view==='mapv'?`<button class="btn go" id="fol">${MAP.follow?'Stop following':'Follow this train'}</button>`:`<button class="btn go" id="onmap">Find on the map</button>`}<button class="btn" id="ride">Whole ${esc(sayName(T.rb))} line</button></div>`;
+  const f=$('#fol');if(f)f.onclick=()=>{MAP.follow=!MAP.follow;if(MAP.follow&&MAP.s/MAP.fit<3)zoomAt(cv.clientWidth/2,cv.clientHeight/2,3*MAP.fit/MAP.s);dirty=true;renderSheet()};
+  const m=$('#onmap');if(m)m.onclick=()=>{const id=SH.id;show('mapv');MAP.filter=null;$('#mapChips').querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r===''));MAP.sel=id;MAP.follow=true;if(MAP.s/MAP.fit<3.5)MAP.s=MAP.fit*3.5;openSheet({type:'train',id});dirty=true};
+  $('#ride').onclick=()=>{const rb=LINES[T.rb]?T.rb:LV.r;LV.r=rb;LV.v=Math.max(0,(LINES[rb]||[]).findIndex(pi=>PAT[pi].st.includes(T.next)));const id=SH.id;show('linev');renderLine();LV.sel=id;tickLine(true);openSheet({type:'train',id})};
+  return}
+ if(SH.type==='stn'){const g=GROUPS[SH.g],set=new Set(g.m),out=[],lv=liveOn();
+  if(lv){const n=nowU();for(const Lt of LIVE.trips){const u=Lt.up;for(let i=0;i<u.length-1;i++)if(set.has(u[i].s)&&u[i].a>=n-20&&u[i].a<=n+1800)out.push([u[i].a-n,Lt.r,gname(GOF[u[u.length-1].s])])}}
+  if(!lv||staleRoutes().size){const n=ny(),t=n.t,st=staleRoutes();for(const tr of windowTrips(n,t-30,t+1800)){const P=PAT[tr.p];if(lv&&!st.has(P.rb))continue;P.st.forEach((s,i)=>{if(set.has(s)&&i<P.st.length-1){const at=atStop(tr,i);if(at>=t-20&&at<=t+1800)out.push([at-t,P.r,dest(P)])}})}}
+  out.sort((a,b)=>a[0]-b[0]);const xs=others(SH.g,'');const tf=xs.filter(r=>!g.rs.includes(r));
+  B.innerHTML=`<div class="sh-h"><div><h2>${esc(g.name)}</h2><p>Daytime trains here</p></div></div><div class="lines">${g.rs.map(r=>badge(r,34)).join('')||'<span class="then">No daytime trains</span>'}</div>
+  ${tf.length?`<p class="then">Transfer to ${tf.map(r=>badge(r,22)).join(' ')} in the same station</p>`:''}
+  <p class="big" style="margin-top:16px">Coming next ${lv?'<b class="lv">LIVE</b>':''}</p><ul class="arr">${out.slice(0,7).map(([w,r,d])=>`<li>${badge(r,28)}<span class="tx">to ${esc(d)}</span><b>${mins(w)}</b></li>`).join('')||'<li><span class="tx">No trains in the next 30 minutes</span></li>'}</ul>`}
+}
+
+/* ---------- line view ---------- */
+const LV={r:store.get('tc-line','A'),v:0,rows:[],rowOf:new Map(),els:new Map(),sel:null};
+function renderLine(){
+ if(!LINES[LV.r])LV.r='A';const r=LV.r,vs=LINES[r];if(LV.v>=vs.length)LV.v=0;const P=PAT[vs[LV.v]];
+ $('#lineChips').querySelectorAll('.ch').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.r===r);if(x.dataset.r===r)x.scrollIntoView({block:'nearest',inline:'center'})});
+ const rows=P.st.slice().reverse();LV.rows=rows;LV.rowOf=new Map(rows.map((s,i)=>[s,i]));
+ const top=GROUPS[GOF[rows[0]]].name,bot=GROUPS[GOF[rows[rows.length-1]]].name;
+ const sameStart=vs.every(pi=>PAT[pi].st[0]===PAT[vs[0]].st[0]);const vl=vs.map((pi,i)=>{const p=PAT[pi];const lab=sameStart?dest(p):gname(GOF[p.st[0]]);return `<button data-i="${i}" aria-pressed="${i===LV.v}">${esc(lab)}</button>`}).join('');
+ $('#lvHead').innerHTML=`<div class="lv-h">${badge(r,44)}<div><h2>${esc(RT[r][3])}</h2><p id="lvCount">${rows.length} stations</p></div></div><div id="lvAl"></div>${vs.length>1?`<div class="vars">${vl}</div>`:''}<div class="legend"><span>▲ to <b>${esc(top)}</b></span><span>▼ to <b>${esc(bot)}</b></span></div>`;
+ const vv=$('#lvHead .vars');if(vv)vv.onclick=e=>{const b=e.target.closest('button');if(!b)return;LV.v=+b.dataset.i;renderLine()};
+ const st=$('#strip');st.style.setProperty('--lc',lc(r));
+ st.innerHTML=rows.map((s,i)=>{const g=GOF[s],xs=others(g,r);return `<button class="st${i===0?' first':''}${i===rows.length-1?' last':''}" data-g="${g}"><span class="trk"><span class="dot"></span></span><span class="nm">${esc(GROUPS[g].name)}</span><span class="xf">${xs.map(x=>badge(x,20)).join('')}</span></button>`}).join('')+'<div class="trains" id="trains"></div>';
+ LV.els=new Map();renderAlPill();
+ st.onclick=e=>{const tb=e.target.closest('.tn');if(tb){LV.sel=tb.dataset.id;document.querySelectorAll('.tn').forEach(x=>x.classList.toggle('sel',x===tb));openSheet({type:'train',id:tb.dataset.id});return}const b=e.target.closest('.st');if(b)openSheet({type:'stn',g:+b.dataset.g})};
+ tickLine(true);
+}
+function tickLine(force){if(view!=='linev'&&!force)return;const box=$('#trains');if(!box)return;const seen=new Set();let up=0,dn=0;
+ for(const T of trainsNow()){if(T.rb!==LV.r)continue;const a=LV.rowOf.get(T.prev),b=LV.rowOf.get(T.next);if(a==null||b==null)continue;
+  const y=a+(b-a)*T.f,isUp=T.d===0;isUp?up++:dn++;seen.add(T.id);let el=LV.els.get(T.id);
+  if(!el){el=document.createElement('button');el.className='tn new '+(isUp?'up':'dn');el.dataset.id=T.id;el.setAttribute('aria-label',sayName(T.r)+' train');el.innerHTML=badge(T.r,30);box.appendChild(el);LV.els.set(T.id,el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('new')))}
+  el.classList.toggle('sel',T.id===LV.sel);el.style.transform=`translate(${isUp?10:44}px,${y*ROW+ROW/2-15}px)`}
+ for(const[id,el]of LV.els)if(!seen.has(id)){el.remove();LV.els.delete(id)}
+ const c=$('#lvCount');if(c)c.textContent=`${LV.rows.length} stops · ${up+dn} trains ${liveOn()&&!staleRoutes().has(LV.r)?'live':'now (timetable)'}`}
+function renderAlPill(){const el=$('#lvAl');if(!el)return;const n=alertsFor(LV.r).length;el.innerHTML=n?`<button class="alb" id="alb">${n} service change${n>1?'s':''}</button>`:'';const b=$('#alb');if(b)b.onclick=()=>openSheet({type:'alerts',r:LV.r})}
+
+
+/* ---------- speech + sound ---------- */
+function ord(n){const v=n%100;return n+(v>=11&&v<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'))}
+function spoken(s){return s.replace(/\bSt George\b/,'Saint George').replace(/Wash Sq/,'Washington Square').replace(/\b(\d+)-(\d+)(?= Sts\b)/g,(_,a,b)=>ord(+a)+' to '+ord(+b)).replace(/\b(\d+)(?= (St|Sts|Av|Avs|Dr|Rd|Pl)\b)/g,(_,a)=>ord(+a)).replace(/\bE (?=\d)/g,'East ').replace(/\bW (?=\d)/g,'West ')
+ .replace(/\bSts\b/g,'Streets').replace(/\bSt\b/g,'Street').replace(/\bAvs\b/g,'Avenues').replace(/\bAv\b/g,'Avenue').replace(/\bSq\b/g,'Square').replace(/\bBlvd\b/g,'Boulevard').replace(/\bPkwy\b/g,'Parkway').replace(/\bHts\b/g,'Heights').replace(/\bCtr\b/g,'Center').replace(/\bHwy\b/g,'Highway').replace(/\bTpke\b/g,'Turnpike').replace(/\bRd\b/g,'Road').replace(/\bPl\b/g,'Place').replace(/\bDr\b/g,'Drive').replace(/\bLn\b/g,'Lane').replace(/\bPk\b/g,'Park').replace(/\bJct\b/g,'Junction').replace(/[-/]/g,', ')}
+function say(txt){if(!SOUND)return;try{const u=new SpeechSynthesisUtterance(txt);u.rate=.95;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+let AC;
+function tone(notes,type='sine',vol=.28){if(!SOUND)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;for(const[f,d,len]of notes){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(vol,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+len);o.connect(g).connect(AC.destination);o.start(t0+d);o.stop(t0+d+len+.05)}}catch(e){}}
+const chime=()=>tone([[740,0,.55],[587,.33,.7]]),yay=()=>tone([[523,0,.18],[659,.12,.18],[784,.24,.35]],'triangle',.25),buzz=()=>tone([[150,0,.3]],'square',.08);
+function confetti(){const box=$('#cf'),cs=Object.keys(LINES).map(lc);for(let i=0;i<20;i++){const s=document.createElement('span');s.style.left=rnd(100)+'vw';s.style.background=pick(cs);s.style.animationDelay=(Math.random()*.4)+'s';box.appendChild(s);setTimeout(()=>s.remove(),2100)}}
+const listT=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1];
+
+/* ---------- quiz ---------- */
+const QZ={score:0,streak:0,best:store.get('tc-best',0),type:store.get('tc-qtype','mix'),q:null};
+const QT=[['mix','Mix it up'],['who','Who stops here?'],['next','What\'s next?'],['which','Mystery line'],['end','End of the line']];
+const qRoutes=()=>QR.filter(r=>D.mid.includes(r)&&D.can[r]);
+const gseq=pi=>PAT[pi].st.map(s=>GOF[s]);
+const gname=g=>GROUPS[g].name;
+function nextOptions(r,d,pi,i,need){const P=PAT[pi],g=GOF[P.st[i]],right=gname(GOF[P.st[i+1]]);const c=[];
+ for(const r2 of GROUPS[g].rs){if(r2===r)continue;for(const p2 of(D.can[r2]||{})[d]||[]){const s=gseq(p2),k=s.indexOf(g);if(k>=0&&k+1<s.length)c.push(gname(s[k+1]))}}
+ if(i+2<P.st.length)c.push(gname(GOF[P.st[i+2]]));if(i>0)c.push(gname(GOF[P.st[i-1]]));
+ shuffle(P.st.map(s=>gname(GOF[s]))).forEach(x=>c.push(x));
+ const out=[];for(const x of c)if(x!==right&&!out.includes(x))out.push(x);
+ return shuffle([right,...out.slice(0,need)]).map(x=>({t:x,ok:x===right}))}
+function makeQ(){const ty=QZ.type==='mix'?pick(['who','next','which','end','next','who']):QZ.type;const rs=qRoutes();
+ if(ty==='who'){let g;do{g=rnd(GROUPS.length)}while(!GROUPS[g].rs.length||GROUPS[g].rs.includes('SI')||(GROUPS[g].rs.length<2&&Math.random()<.6));
+  const ans=[...new Set(GROUPS[g].rs.map(r=>['GS','FS','H'].includes(r)?'S':r))];return{ty,g,ans,pick:new Set()}}
+ const r=pick(rs);
+ if(ty==='next'){const d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi],i=rnd(P.st.length-1);return{ty,r,d,pi,i,opts:nextOptions(r,d,pi,i,3)}}
+ if(ty==='which'){const pi=pick(D.can[r]['0']),s=gseq(pi);if(s.length<5)return makeQ();const i=rnd(s.length-3),seq=s.slice(i,i+4);const has=(a,b)=>{for(let k=0;k+b.length<=a.length;k++)if(b.every((x,j)=>a[k+j]===x))return true;return false};
+  const set=new Set();for(const r2 of Object.keys(D.can))for(const d of['0','1'])for(const p2 of D.can[r2][d]||[]){const s2=gseq(p2);if(has(s2,seq)||has(s2,seq.slice().reverse()))set.add(base(r2))}
+  const near=shuffle(rs.filter(x=>!set.has(x)&&seq.some(g=>GROUPS[g].rs.includes(x)))),far=shuffle(rs.filter(x=>!set.has(x)&&!near.includes(x)));
+  return{ty,r,seq,set,opts:shuffle([r,...near.slice(0,2),...far].slice(0,4))}}
+ const d=pick(['0','1']),pis=D.can[r][d],pi=pick(pis),P=PAT[pi],from=gname(GOF[P.st[0]]),ok=[...new Set(pis.map(p=>dest(PAT[p])))];
+ const pool=[];for(const r2 of rs)for(const dd of['0','1'])for(const p2 of D.can[r2][dd]||[]){const n=dest(PAT[p2]);if(!ok.includes(n)&&n!==from&&!pool.includes(n))pool.push(n)}
+ return{ty:'end',r,from,ok,opts:shuffle([dest(P),...shuffle(pool).slice(0,3)])}}
+function qText(q){if(q.ty==='who')return['Which trains stop at',gname(q.g)];if(q.ty==='next')return[`You're on ${art(q.r)} ${sayName(q.r)} train to ${dest(PAT[q.pi])}. You are at`,gname(GOF[PAT[q.pi].st[q.i]]),'What is the next stop?'];if(q.ty==='which')return['Which train makes these four stops in a row?'];return[`${art(q.r)==='an'?'An':'A'} ${sayName(q.r)} train leaves ${q.from}. Where is the end of the line?`]}
+function renderQuiz(fresh){if(fresh||!QZ.q)QZ.q=makeQ();const q=QZ.q,[t1,t2,t3]=qText(q);let body='';
+ if(q.ty==='who')body=`<p class="qt">${esc(t1)}</p><div class="sign"><small>daytime, on a weekday</small>${esc(t2)}</div><div class="grid" id="pks">${[...QR,'S'].map(r=>`<button class="pk" data-r="${r}" aria-pressed="false">${badge(r==='S'?'GS':r,34)}</button>`).join('')}</div><div class="row"><button class="btn go" id="chk">Check</button></div>`;
+ else if(q.ty==='next')body=`<div class="sh-h" style="padding-right:48px">${badge(q.r,48)}<p class="qt" style="padding:0">${esc(t1)}</p></div><div class="sign">${esc(t2)}</div><p class="qt" style="margin-top:14px">${esc(t3)}</p><div class="opts">${q.opts.map((o,i)=>`<button class="op" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>`;
+ else if(q.ty==='which')body=`<p class="qt">${esc(t1)}</p><div class="mini">${q.seq.map(g=>`<div>${esc(gname(g))}</div>`).join('')}</div><div class="ops4">${q.opts.map(r=>`<button class="op" data-r="${r}" aria-label="${esc(sayName(r))}">${badge(r,52)}</button>`).join('')}</div>`;
+ else body=`<div class="sh-h" style="padding-right:48px">${badge(q.r,48)}<p class="qt" style="padding:0">${esc(t1)}</p></div><div class="opts">${q.opts.map(o=>`<button class="op" data-n="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+ $('#qz').innerHTML=`<div class="score"><span class="pill">Points <b>${QZ.score}</b></span><span class="pill">In a row <b>${QZ.streak}</b></span><span class="pill">Best <b>${QZ.best}</b></span></div>
+ <div class="types">${QT.map(([k,l])=>`<button data-t="${k}" aria-pressed="${QZ.type===k}">${l}</button>`).join('')}</div>
+ <div class="card"><button class="say" id="sayq" aria-label="Read it to me"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>${body}<p class="fb" id="fb" aria-live="polite"></p><div class="row" id="nextRow" hidden><button class="btn go" id="nextQ">Next question</button></div></div>`;
+ $('.types').onclick=e=>{const b=e.target.closest('button');if(!b)return;QZ.type=b.dataset.t;store.set('tc-qtype',QZ.type);renderQuiz(true)};
+ $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(spoken([t1,t2,t3].filter(Boolean).join('. ')));SOUND=w};
+ $('#nextQ').onclick=()=>renderQuiz(true);
+ const card=$('.card');
+ if(q.ty==='who'){$('#pks').onclick=e=>{const b=e.target.closest('.pk');if(!b||q.done)return;const r=b.dataset.r;q.pick.has(r)?q.pick.delete(r):q.pick.add(r);b.setAttribute('aria-pressed',q.pick.has(r))};
+  $('#chk').onclick=()=>{if(q.done)return;q.done=true;const ok=q.ans.length===q.pick.size&&q.ans.every(r=>q.pick.has(r));card.querySelectorAll('.pk').forEach(b=>{const r=b.dataset.r,a=q.ans.includes(r),p=q.pick.has(r);b.classList.add(a&&p?'ok':p?'no':a?'miss':'x')});$('#chk').hidden=true;
+   const nm=q.ans.map(r=>r==='S'?'S':r);result(ok,ok?'':`It's ${listT(nm)}.`)}}
+ else card.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(q.done)return;let ok,msg='';
+  if(q.ty==='next'){ok=q.opts[+b.dataset.i].ok;if(!ok)msg='It\'s '+q.opts.find(o=>o.ok).t+'.'}
+  else if(q.ty==='which'){ok=q.set.has(b.dataset.r);const also=[...q.set].filter(x=>x!==b.dataset.r&&QR.includes(x));msg=ok?(also.length?`The ${listT(also)} ${also.length>1?'do':'does'} too!`:''):`It's the ${listT([...q.set].filter(x=>q.opts.includes(x)))}.`}
+  else{ok=q.ok.includes(b.dataset.n);msg=ok?'':'It goes to '+listT(q.ok)+'.'}
+  q.done=true;b.classList.add(ok?'ok':'no');if(!ok)card.querySelectorAll('.op').forEach(x=>{const good=q.ty==='next'?q.opts[+x.dataset.i]?.ok:q.ty==='which'?q.set.has(x.dataset.r):q.ok.includes(x.dataset.n);if(good)x.classList.add('ok')});
+  card.querySelectorAll('.op').forEach(x=>x.disabled=true);result(ok,msg)});
+}
+function result(ok,msg){const fb=$('#fb');if(ok){QZ.score+=10+QZ.streak*2;QZ.streak++;if(QZ.streak>QZ.best){QZ.best=QZ.streak;store.set('tc-best',QZ.best)}yay();if(QZ.streak%5===0||Math.random()<.35)confetti()}else{QZ.streak=0;buzz()}
+ fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?pick(['Yes! Expert move.','Correct!','Nailed it!','Right on!','You know your trains!']):'Not quite.')+(msg?`<span>${esc(msg)}</span>`:'');
+ $('#nextRow').hidden=false;document.querySelectorAll('.score .pill b').forEach((b,i)=>b.textContent=[QZ.score,QZ.streak,QZ.best][i]);$('#nextQ').focus({preventScroll:true})}
+
+/* ---------- drive ---------- */
+const DR={r:store.get('tc-drive',null),run:null};
+function renderDrive(){const el=$('#dv');
+ if(DR.run)return renderCab();
+ const rs=ORDER.filter(r=>LINES[r]&&r!=='Z');
+ let html=`<h2>Drive a train</h2><p class="sub">Pick your line. Then call out every stop in order.</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}">${badge(r,44)}</button>`).join('')}</div>`;
+ if(DR.r){const ps=[...variants(DR.r,'0'),...variants(DR.r,'1')];html+=`<p class="sub" style="margin-top:18px">Which way?</p><div class="dirs">${ps.map(pi=>`<button class="op" data-p="${pi}">${badge(DR.r,34)}<span>${esc(gname(GOF[PAT[pi].st[0]]))} → <b>${esc(dest(PAT[pi]))}</b></span></button>`).join('')}</div>`}
+ el.innerHTML=html;
+ $('#lg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);renderDrive();const d=$('.dirs');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ el.querySelectorAll('.dirs .op').forEach(b=>b.onclick=()=>startRun(+b.dataset.p))}
+function startRun(pi){DR.run={pi,i:0,miss:0,t0:Date.now(),busy:false};hush();chime();const P=PAT[pi];say(`This is ${spoken(gname(GOF[P.st[0]]))}. This is ${art(P.r)} ${sayName(P.r)} train to ${spoken(dest(P))}.`);renderCab()}
+function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.style.setProperty('--lc',lc(P.r));
+ if(R.i>=n-1){const secs=Math.round((Date.now()-R.t0)/1000);el.innerHTML=`<div class="res">${badge(P.r,90)}<h2>Last stop!</h2><p class="sub">You drove the ${esc(sayName(P.r))} from ${esc(gname(GOF[P.st[0]]))} to ${esc(dest(P))}.</p><div class="stats"><span class="pill">Stops <b>${n-1}</b></span><span class="pill">Oopses <b>${R.miss}</b></span><span class="pill">Time <b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></span></div><div class="row" style="justify-content:center"><button class="btn go" id="back">Drive back</button><button class="btn" id="pickL">Pick another line</button></div></div>`;
+  $('#back').onclick=()=>{const g0=GOF[P.st[n-1]];const opp=variants(P.rb,String(1-P.d)).find(p=>GOF[PAT[p].st[0]]===g0)??variants(P.rb,String(1-P.d))[0];startRun(opp)};
+  $('#pickL').onclick=()=>{DR.run=null;renderDrive()};return}
+ if(!R.opts)R.opts=nextOptions(P.rb,String(P.d),R.pi,R.i,2);
+ el.innerHTML=`<div class="cab-h">${badge(P.r,52)}<div><h2>to ${esc(dest(P))}</h2><p>Stop ${R.i+1} of ${n} · oopses ${R.miss}</p></div><button class="ib" id="snd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="quit" aria-label="Stop driving">×</button></div>
+ <div class="scene"><div class="car${R.arr?' in':''}" id="car">${trainSVG(P.r)}</div></div>
+ <div class="prog" id="prog">${P.st.map((s,k)=>`<i class="${k<R.i?'done':k===R.i?'now done':''}" title="${esc(gname(GOF[s]))}"></i>`).join('')}</div>
+ <div class="sign"><small>Now at</small>${esc(gname(GOF[P.st[R.i]]))}</div><p class="qt" style="margin-top:16px">Next stop?</p>
+ <div class="opts">${R.opts.map((o,k)=>`<button class="op" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>`;
+ const now=$('#prog .now');if(now)now.scrollIntoView({block:'nearest',inline:'center'});
+ $('#snd').onclick=()=>{SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush();renderCab()};
+ $('#quit').onclick=()=>{hush();DR.run=null;renderDrive()};
+ el.querySelectorAll('.opts .op').forEach(b=>b.onclick=()=>{if(R.busy)return;const o=R.opts[+b.dataset.k];
+  if(!o.ok){R.miss++;b.classList.add('no');b.disabled=true;buzz();return}
+  R.busy=true;b.classList.add('ok');hush();chime();say('Stand clear of the closing doors, please.');setTimeout(()=>{const c=$('#car');if(c)c.classList.add('go')},450);
+  setTimeout(()=>{R.i++;R.opts=null;R.busy=false;R.arr=true;const g=GOF[P.st[R.i]],last=R.i>=n-1,xs=others(g,P.r).filter(x=>x!=='SI').map(sayName);
+   say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?` This is the last stop on this train. Everyone please leave the train. Thank you for riding with ${name||'Train Control'}!`:''));
+   if(last){yay();confetti()}renderCab();R.arr=false},1700)})}
+function trainSVG(r){const x=RT[base(r)],c='#'+x[1],t='#'+x[2],lab=base(r)==='SI'?'SIR':x[0];let w='';for(let k=0;k<2;k++){const o=k*150;w+=`<rect x="${o+4}" y="6" width="142" height="52" rx="9" fill="#c7ccd6"/><rect x="${o+4}" y="40" width="142" height="5" fill="${c}"/>`;for(const d of[22,98])w+=`<rect x="${o+d}" y="14" width="20" height="40" rx="2" fill="#8d94a3"/>`;for(const d of[50,70])w+=`<rect x="${o+d}" y="14" width="16" height="14" rx="3" fill="#1b2130"/>`;w+=`<rect x="${o+124}" y="14" width="14" height="14" rx="3" fill="#1b2130"/><rect x="${o+8}" y="14" width="10" height="14" rx="3" fill="#1b2130"/><circle cx="${o+30}" cy="62" r="6" fill="#2a2f3a"/><circle cx="${o+120}" cy="62" r="6" fill="#2a2f3a"/>`}w+=`<rect x="268" y="13" width="24" height="24" rx="7" fill="${c}"/><text x="280" y="31" text-anchor="middle" font-family="Figtree,system-ui,sans-serif" font-weight="900" font-size="${lab.length>1?11:17}" fill="${t}">${esc(lab)}</text><circle cx="294" cy="50" r="3" fill="#ffe9a6"/>`;return `<svg viewBox="0 0 300 70" width="300" height="70" aria-hidden="true">${w}</svg>`}
+
+/* ---------- tick ---------- */
+function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?`Live · ${c} trains`:`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&SH.type!=='info'&&SH.type!=='alerts')renderSheet()}
+
+fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{$('#load').textContent='Could not load the timetable. Try reloading the page.';console.error(e)});
+}
+</script>
+</body>
+</html>
