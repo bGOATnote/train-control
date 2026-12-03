@@ -20,8 +20,20 @@ jobs:
           mkdir -p /tmp/gtfs && cd /tmp/gtfs
           npm pack mta-gtfs-static --silent
           tar xzf mta-gtfs-static-*.tgz
+      - name: Download the MTA Subway Stations list (daytime routes and borough per station)
+        run: |
+          curl -sSf 'https://data.ny.gov/resource/39hk-dx4f.json?$limit=2000' -o /tmp/stations.json \
+            && python3 -c "import json;assert len(json.load(open('/tmp/stations.json')))>400" \
+            || echo '[]' > /tmp/stations.json
       - name: Build data.json
-        run: python3 tools/build_data.py /tmp/gtfs/package/gtfs_json.zip data.json
+        run: |
+          if [ "$(cat /tmp/stations.json)" = "[]" ]; then
+            python3 tools/build_data.py /tmp/gtfs/package/gtfs_json.zip data.json
+          else
+            python3 tools/build_data.py /tmp/gtfs/package/gtfs_json.zip data.json /tmp/stations.json
+          fi
+      - name: Cross-check stations with the saved MTA snapshot (information only)
+        run: python3 tools/audit_stations.py || echo "Station facts differ from tools/mta_stations_snapshot.txt; review and refresh the snapshot."
       - name: Commit if changed
         run: |
           if git diff --quiet data.json; then echo "No change"; exit 0; fi

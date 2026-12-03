@@ -8,6 +8,9 @@
 - [ ] WCAG 2.2 AA (axe-core) on every screen
 - [ ] First visit asks for a name and favorite line; spotter missions reward finding the right live train; challenge turns alternate and only count the player's own answers
 - [ ] Rounds end with a ride mission; 9+ first tries offers harder questions; the optional break suggestion appears; the weekly report fills in; save codes keep the weekly log and drop unexpected data
+- [ ] Fact checks: 1,260 generated questions; no wrong choice is true at another time of day; uptown questions use Manhattan stations only; "who stops here" answers match the MTA station list; all five boroughs drawn
+- [ ] Study map: station search, station and line sheets, "See it on the map" from a question and back
+- [ ] By hand after data changes: `python3 tools/audit_stations.py` reports every station matching the MTA list
 - [ ] Page contacts only its own site and the MTA feed; Content-Security-Policy in force; no page errors
 
 ## By a grown-up, before giving it to a new kid

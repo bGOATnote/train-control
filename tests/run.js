@@ -214,6 +214,86 @@ async function checkFamilyFeatures(browser) {
   await p.context().close();
 }
 
+async function checkFacts(browser) {
+  console.log('Fact checks on generated questions (every type, every level)');
+  const p = await newPage(browser);
+  await p.waitForFunction(() => window.TC_TEST && TC_TEST.D);
+  const res = await p.evaluate(() => {
+    const T = TC_TEST, PAT = T.PAT, GOF = T.GOF, GR = T.GROUPS, ST = T.ST, gname = g => GR[g].name, bad = [], n = {};
+    const seqOf = P => { const o = []; for (const s of P.st) { const g = GOF[s]; if (o[o.length - 1] !== g) o.push(g); } return o; };
+    const hasRun = (a, b) => { for (let k = 0; k + b.length <= a.length; k++) if (b.every((x, j) => a[k + j] === x)) return true; return false; };
+    for (const ty of ['who', 'next', 'which', 'end', 'count', 'north', 'compass']) for (const L of [1, 2, 3]) for (let t = 0; t < 60; t++) {
+      const q = T.BUILD[ty](L); n[q.ty] = (n[q.ty] || 0) + 1; const f = q.focus;
+      const wrong = (q.opts || []).filter(o => o && !o.ok), right = (q.opts || []).filter(o => o && o.ok);
+      if (q.opts && !q.compass && right.length !== 1) bad.push(`${q.ty}: ${right.length} correct options: ${q.q}`);
+      if (q.ty === 'next') {
+        const [g0, g1] = f.gs; const ever = new Set();
+        for (const P of PAT) { if (P.rb !== T.base(f.r) || String(P.d) !== String(f.d)) continue; const s = seqOf(P); const k = s.indexOf(g0); if (k >= 0 && k + 1 < s.length) ever.add(gname(s[k + 1])); }
+        for (const o of wrong) if (ever.has(o.t || o.s)) bad.push(`next: "${o.s}" is the next stop at some time of day: ${q.q} (at ${gname(g0)})`);
+        if (right[0].s !== gname(g1)) bad.push(`next: answer ${right[0].s} but map shows ${gname(g1)}`);
+      }
+      if (q.ty === 'end') {
+        const ever = new Set(PAT.filter(P => P.rb === T.base(f.r) && String(P.d) === String(f.d)).map(T.dest));
+        for (const o of wrong) if (ever.has(o.s)) bad.push(`end: "${o.s}" is a terminal of the ${f.r} at some time: ${q.q}`);
+      }
+      if (q.ty === 'which') {
+        for (const o of wrong) for (const P of PAT) if (P.rb === o.id) { const s = seqOf(P); if (hasRun(s, f.gs) || hasRun(s, f.gs.slice().reverse())) { bad.push(`which: the ${o.id} also makes ${f.gs.map(gname).join(', ')}`); break; } }
+      }
+      if (q.ty === 'count') {
+        const k = +right[0].s, a = f.gs[0], b = f.gs[f.gs.length - 1];
+        for (const pi of T.D.can[f.r][f.d]) { const s = T.gseq(pi), i = s.indexOf(a), j = s.indexOf(b); if (i >= 0 && j >= 0 && j - i !== k) bad.push(`count: ${f.r} daytime patterns disagree (${k} vs ${j - i}): ${q.q}`); }
+      }
+      if (q.ty === 'north') {
+        for (const g of f.gs) if (ST[GR[g].m[0]].boro !== 'M') bad.push(`north: ${gname(g)} is not in Manhattan`);
+      }
+      if (q.ty === 'who') {
+        const want = [...new Set(GR[f.gs[0]].rs.map(r => ['GS', 'FS', 'H'].includes(r) ? 'S' : r))].sort().join();
+        if (q.ans.slice().sort().join() !== want) bad.push(`who: ${gname(f.gs[0])} answer ${q.ans} vs station list ${want}`);
+      }
+      if (!q.focus && q.ty !== 'graph' && !(q.ty === 'clock')) bad.push(`${q.ty}: no map focus to check the answer`);
+    }
+    return { bad: [...new Set(bad)], n };
+  });
+  res.bad.length ? res.bad.slice(0, 12).forEach(b => fail('facts', b)) : ok(`${Object.values(res.n).reduce((a, b) => a + b, 0)} generated questions: no wrong choice is true at another time of day; Manhattan-only street numbers; answers match the station list`);
+  const land = await p.evaluate(() => TC_TEST.LAND ? TC_TEST.LAND.map(b => b.code).sort().join('') : '');
+  land === 'KMQSX' ? ok('map shows all five boroughs to scale') : fail('facts', `land shapes missing (${land})`);
+  p.errors.length ? fail('facts', p.errors.join(' | ')) : ok('no page errors');
+  await p.context().close();
+}
+
+async function checkStudyMap(browser) {
+  console.log('Study map: find stations, check answers');
+  const p = await newPage(browser, { bypassCSP: true });
+  await p.addScriptTag({ content: AXE });
+  const audit = async label => {
+    const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(x => `${x.id} (${x.nodes.length})`));
+    v.length ? fail('a11y', `${label}: ${v.join(', ')}`) : ok(`${label}: no accessibility violations`);
+  };
+  await p.click('#pcancel').catch(() => {});
+  await p.click('#mStudy'); await p.waitForTimeout(300);
+  (await p.isVisible('#mq')) ? ok('study map has a station search') : fail('study', 'no search in study mode');
+  (await p.isHidden('#spot')) ? ok('spotter mission hides in study mode') : fail('study', 'spotter card still showing');
+  await p.fill('#mq', 'times sq'); await p.waitForTimeout(200);
+  /Times Sq-42 St/.test(await p.textContent('#mres')) ? ok('search finds Times Sq-42 St') : fail('study', 'search did not find Times Sq');
+  await p.click('#mres .mr'); await p.waitForTimeout(400);
+  const st = await p.textContent('#sheetB');
+  /Trains that stop here on weekdays in the daytime/.test(st) && /next stop/.test(st) ? ok('station sheet lists its daytime trains and next stops') : fail('study', 'station sheet incomplete');
+  await audit('study map with a station');
+  await p.click('#sheetB [data-line="1"]'); await p.waitForTimeout(400);
+  /1 train/.test(await p.textContent('#sheetB')) && (await p.$$('#sheetB .lst')).length >= 38 ? ok('line sheet lists every stop of the 1') : fail('study', 'line sheet incomplete');
+  await audit('line stop list');
+  await p.click('#mLive'); await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-g="next"]');
+  const i = await p.evaluate(() => TC_TEST.RND.q.opts.findIndex(o => o.ok)); await p.click(`#qz .op[data-i="${i}"]`);
+  await p.click('#onMapQ'); await p.waitForTimeout(500);
+  const fc = await p.textContent('#fcard');
+  /comes/.test(fc) && (await p.evaluate(() => TC_TEST.MAP.study && TC_TEST.MAP.focus.gs.size === 2)) ? ok('"See it on the map" highlights both stops and explains') : fail('study', `check-on-map: ${fc}`);
+  await audit('checking an answer on the map');
+  await p.click('#fcBack'); await p.waitForTimeout(200);
+  (await p.isVisible('#nextQ')) ? ok('back to the question, ready for the next one') : fail('study', 'question lost after checking the map');
+  p.errors.length ? fail('study', p.errors.join(' | ')) : ok('no page errors');
+  await p.context().close();
+}
+
 async function checkAccessibility(browser) {
   console.log('Accessibility (WCAG 2.2 AA, axe-core) and security policy');
   const p = await newPage(browser, { bypassCSP: true });
@@ -245,7 +325,7 @@ async function checkAccessibility(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
-  for (const check of [checkLive, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
+  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
     try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n')[0]); }
   }
   await browser.close();

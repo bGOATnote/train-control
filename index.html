@@ -418,6 +418,41 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
 .fl2{margin:16px 0 0;font-weight:600}
 .fl2 small{display:block;font-weight:400;font-size:15px;line-height:1.45;margin-top:2px}
 @media (min-width:700px){.spot{left:90px;bottom:18px}}
+
+/* round 4: study map */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mtool{position:absolute;top:64px;left:10px;right:66px;z-index:4;display:grid;gap:6px;justify-items:start;pointer-events:none}
+.mtool>*{pointer-events:auto}
+.seg{display:inline-flex;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:3px;gap:3px;box-shadow:0 6px 18px #0007}
+.seg button{min-height:40px;padding:0 14px;border-radius:11px;font-weight:700;font-size:15px;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1b1b1b}
+.msearch{width:100%;max-width:380px}
+.msearch .inp{width:100%;min-height:44px;box-shadow:0 6px 18px #0007}
+.mres{display:grid;gap:4px;margin-top:4px;padding:4px;background:var(--pn);border:1px solid var(--ln);border-radius:14px}
+.mres:empty{display:none}
+.mr{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:10px;background:var(--pn2);text-align:left;font-weight:600;font-size:16px;color:var(--ink)}
+.mr span{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.mres .pcn{margin:6px 8px}
+.fcard{position:absolute;left:10px;right:10px;bottom:14px;max-width:520px;margin:0 auto;z-index:5;background:var(--pn);border:2px solid var(--gold);border-radius:18px;padding:4px 6px 12px 14px;box-shadow:0 10px 30px #000b}
+.fcard[hidden]{display:none}
+.fcard p{margin:0 8px 8px 0;font-size:17px;line-height:1.45}
+.fcard .row{margin-top:4px}
+.fcard .ib{color:var(--ink);font-size:24px}
+.sgr{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}
+.sgt{flex:1;min-width:0}
+.sgt p{margin:3px 0;font-size:16px;line-height:1.45}
+.lnl{list-style:none;margin:8px 0 4px;padding:0}
+.lnl li{position:relative}
+.lnl li:not(:last-child)::after{content:'';position:absolute;left:8px;top:30px;height:calc(100% - 16px);width:4px;background:var(--lc,#888);border-radius:2px}
+.lst{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left;color:var(--ink);font-size:16px;font-weight:500;padding:2px 0;position:relative;z-index:1}
+.lst i{width:20px;height:20px;border-radius:50%;border:4px solid var(--lc);background:var(--bg);flex:none}
+.lst .tx{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+@media (min-width:700px){.mtool{right:76px}}
+
+.car{width:320px;margin-left:-160px}
+.t3d{position:relative;width:320px;height:60px}
+.t3d img{display:block;width:320px;height:60px}
+.rsign{position:absolute;left:92.7%;top:40.4%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 2px #000)}
 </style>
 </head>
 <body>
@@ -443,6 +478,9 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Whole city" style="font-size:15px">All</button></div>
   <div class="hint" id="hint">Tap any train!</div>
  <div class="spot" id="spot" role="region" aria-label="Spotter mission" hidden></div>
+ <div class="mtool" id="mtool"><div class="seg" role="group" aria-label="Map mode"><button id="mLive" aria-pressed="true">Live trains</button><button id="mStudy" aria-pressed="false">Study map</button></div>
+  <div class="msearch" id="msearch" hidden><label for="mq" class="vh">Find a station</label><input id="mq" class="inp" placeholder="Find a station" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="mres" id="mres"></div></div></div>
+ <div class="fcard" id="fcard" role="region" aria-label="Check your answer" aria-live="polite" hidden></div>
   <button class="compass" id="cmp" aria-label="Compass: north is up"><svg viewBox="-34 -34 68 68" width="64" height="64"><circle r="32" fill="#111a33" stroke="#ffffff66" stroke-width="2"/><path d="M0,-24 L6,0 L0,24 L-6,0Z" fill="#fff"/><path d="M-24,0 L0,-6 L24,0 L0,6Z" fill="#9fb0d8"/><path d="M0,-24 L6,0 L-6,0Z" fill="#ff5a5f"/><g font-family="TCSans,system-ui,sans-serif" font-weight="700" font-size="9" fill="#fff" text-anchor="middle"><text y="-25.5">N</text><text y="31">S</text><text x="28.5" y="3">E</text><text x="-28.5" y="3">W</text></g></svg></button>
  </section>
  <section class="view" id="linev" aria-label="Line view">

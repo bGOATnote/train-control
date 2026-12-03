@@ -15,6 +15,7 @@ A live NYC subway game for a young subway expert. Every train in the system, mov
 - **Challenge**: two players pass one phone and take turns (a grown-up gets Expert questions, or pick a cousin's saved player). A point for every first-try answer.
 - **Spotter missions**: the live map asks for a real train ("find an N train going to Coney Island-Stillwell Av"). Tapping the right one earns 2 stars; a wrong one gets "keep looking".
 - **Ride missions**: each round ends with a real-world task for the next subway ride.
+- **Study map**: the Map tab's "Study map" mode shows every station to scale on the five boroughs, with names. Search a station to see its weekday daytime trains and the next stop each way; tap a line for its full stop list. After any question, "See it on the map" shows the answer there.
 - **Drive**: call out every stop on a line in order, with spoken announcements. Finishing a line wins its foil collector card.
 - **Players**: each nephew picks his name and favorite line and gets his own stars, cards, level and skill history. *My progress* (on the Games screen) shows days played, rounds, best round, first-try accuracy per game and the line cards collected.
 - **Saving**: progress saves on the device automatically. A save code (Grown-ups corner) moves a player to another phone or iPad. On iPhone/iPad, use the Home Screen app so Safari doesn't clear the data.
@@ -34,3 +35,10 @@ Every push runs `tests/run.js` in GitHub Actions (live-feed decoding, all 270 ga
 - `.github/workflows/refresh-timetable.yml`: rebuilds `data.json` every Monday so the routes stay current.
 
 Data: Metropolitan Transportation Authority, used under the MTA's developer terms. This app is not made or endorsed by the MTA.
+
+## Where the facts come from
+- Trains and routes: the MTA's static GTFS timetable (via the npm package `mta-gtfs-static`, a daily copy) and the live GTFS-realtime feeds.
+- Which trains stop at each station on weekdays in the daytime, and each station's borough: the MTA Subway Stations dataset on data.ny.gov (`39hk-dx4f`). The weekly refresh downloads it; `tools/mta_stations_snapshot.txt` is the copy used for local builds and for `tools/audit_stations.py`.
+- Land and water: NYC Department of City Planning borough boundaries (clipped to the shoreline), simplified into `land.json`.
+- The Drive screen's train is a 3D model rendered in Blender (`tools/blender_train.py`).
+- Train Control is a free family game. It is not made, licensed or endorsed by the MTA. The MTA treats its route symbols as trademarks that need a license (no fee for free apps).

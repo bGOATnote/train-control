@@ -19,6 +19,15 @@ Live NYC subway game for a 7-year-old subway expert and his cousins. Static site
 - `app.js` runs inside a block, so game state is not global. `window.TC_TEST` exists only when `navigator.webdriver` is true (the release checks); never expose state otherwise.
 - Fonts are self-hosted in `fonts/` (SIL OFL); keep the license files.
 
+## Facts (a subway expert will notice)
+- Questions describe daytime service. A choice that is true at another time (nights, weekends, rush hours) must never be offered as a wrong answer; `anyNext`, `anyDest` and the `ever` sets in `bWhich` enforce this. `checkFacts` in tests/run.js generates 1,260 questions and fails on any such choice.
+- Daytime routes and boroughs per station come from the MTA Subway Stations dataset (data.ny.gov 39hk-dx4f). After changing data.json or tools/build_data.py, run `python3 tools/audit_stations.py`; it must report all stations matching.
+- Map labels and land shapes are checked against land.json (NYC DCP borough boundaries). Check new label positions the same way.
+
+## MTA branding
+- The MTA says its logo, subway map and route symbols are its trademarks and need a license, even for free apps (no fee for free apps). Do not add the MTA logo, the official map or MTA artwork. The route bullets are already used; a license request is pending.
+- Keep the line "not made, licensed or endorsed by the MTA". Never say or imply the data is accurate or timely; show "may be late" when the feed is over a minute behind.
+
 ## Kid design rules
 - Reading text uses TCSans (Atkinson Hyperlegible Next). TCDisplay (Exo 2 italic) is only for the wordmark and big result titles.
 - WCAG 2.2 AA must pass (contrast, tap targets of 24px or more; aim for 44px).

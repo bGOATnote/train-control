@@ -38,7 +38,7 @@ const dest=P=>GROUPS[GOF[P.st[P.st.length-1]]].name;
 /* ---------- live feed ---------- */
 const MTA='https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/';
 const FEEDS={'nyct%2Fgtfs':['1','2','3','4','5','6','7','GS'],'nyct%2Fgtfs-ace':['A','C','E','H','FS'],'nyct%2Fgtfs-bdfm':['B','D','F','M'],'nyct%2Fgtfs-g':['G'],'nyct%2Fgtfs-jz':['J','Z'],'nyct%2Fgtfs-l':['L'],'nyct%2Fgtfs-nqrw':['N','Q','R','W'],'nyct%2Fgtfs-si':['SI']};
-const LIVE={by:{},trips:[],at:0,alerts:[],alAt:0,busy:false};
+const LIVE={by:{},trips:[],at:0,lag:0,alerts:[],alAt:0,busy:false};
 const SIDX=new Map(),PREV=new Map();
 const nowU=()=>Date.now()/1000;
 const liveOn=()=>LIVE.trips.length>0&&nowU()-LIVE.at<150;
@@ -75,9 +75,9 @@ function markAlerts(){document.querySelectorAll('#mapChips .ch,#lineChips .ch').
 async function poll(force){if(LIVE.busy||!D||!window.GTFSRT)return;if(!force&&(document.hidden||!(view==='mapv'||view==='linev')))return;LIVE.busy=true;
  try{const n=nowU(),keys=Object.keys(FEEDS);
   const res=await Promise.allSettled(keys.map(f=>fetch(MTA+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})));
-  res.forEach((r,i)=>{if(r.status!=='fulfilled')return;try{const F=GTFSRT.parseFeed(r.value);if(F.ts&&Math.abs(n-F.ts)<600)LIVE.by[keys[i]]={at:n,trips:prep(F)}}catch(e){console.warn(e)}});
-  const all=[];for(const f of keys){const x=LIVE.by[f];if(x&&n-x.at<150)all.push(...x.trips)}
-  if(all.length){LIVE.trips=all;LIVE.at=n}
+  res.forEach((r,i)=>{if(r.status!=='fulfilled')return;try{const F=GTFSRT.parseFeed(r.value);if(F.ts&&Math.abs(n-F.ts)<600)LIVE.by[keys[i]]={at:n,ts:F.ts,trips:prep(F)}}catch(e){console.warn(e)}});
+  const all=[];let old=n;for(const f of keys){const x=LIVE.by[f];if(x&&n-x.at<150){all.push(...x.trips);old=Math.min(old,x.ts)}}
+  if(all.length){LIVE.trips=all;LIVE.at=n;LIVE.lag=n-old}
   if(n-LIVE.alAt>120){LIVE.alAt=n;try{const r=await fetch(MTA+'camsys%2Fsubway-alerts',{cache:'no-store'});if(r.ok){const F=GTFSRT.parseFeed(await r.arrayBuffer());LIVE.alerts=F.alerts.filter(a=>a.head&&(!a.per.length||a.per.some(([s0,e0])=>s0<=n&&(!e0||e0>=n))));markAlerts()}}catch(e){}}
  }catch(e){}finally{LIVE.busy=false;TC=null;dirty=true;tick()}}
 setInterval(()=>poll(),30000);
@@ -86,7 +86,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 /* ---------- setup ---------- */
 function init(d){
  D=d;RT=d.rt;
- ST=d.st.map(s=>({name:s[0],lat:s[1]/1e5,lon:s[2]/1e5,cx:s[3],id:s[4]}));
+ ST=d.st.map(s=>({name:s[0],lat:s[1]/1e5,lon:s[2]/1e5,cx:s[3],id:s[4],boro:s[5]||''}));
  PAT=d.pat.map(p=>({r:p[0],rb:base(p[0]),d:p[1],st:p[2],off:p[3]}));
  const GK=new Map();
  ST.forEach((s,i)=>{const k=s.cx+'|'+s.name;let g=GK.get(k);if(g==null){g=GROUPS.length;GK.set(k,g);GROUPS.push({name:s.name,m:[],rs:new Set(),cx:s.cx})}GROUPS[g].m.push(i);GOF[i]=g;(d.sv[i]||[]).forEach(r=>GROUPS[g].rs.add(r))});
@@ -98,7 +98,7 @@ function init(d){
  poll(true);
  if(PL.list.length>1)setTimeout(()=>openSheet({type:'players'}),300);
  else if(!name&&!PROG.stars&&!PROG.rounds&&!store.get('tc-welcome',0)){store.set('tc-welcome',1);setTimeout(()=>openSheet({type:'players',form:'edit',welcome:1}),300)}
- setTimeout(newSpot,600);
+ setTimeout(newSpot,600);loadLand();
 }
 function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1':'0']||[]).slice().sort((a,b)=>PAT[b].st.length-PAT[a].st.length);const keep=[];for(const pi of ids)if(!keep.some(k=>PAT[pi].st.every(x=>PAT[k].st.includes(x))))keep.push(pi);return keep}
 function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
@@ -117,19 +117,19 @@ function chip(r,pressed){return `<button class="ch" data-r="${r}" aria-pressed="
 function buildChips(){
  const rs=ORDER.filter(r=>LINES[r]);
  $('#mapChips').innerHTML=`<button class="ch" data-r="" aria-pressed="true"><span class="all">All</span></button>`+rs.map(r=>chip(r,false)).join('');
- $('#mapChips').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;MAP.filter=b.dataset.r||null;$('#mapChips').querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',x===b));MAP.follow=false;closeSheet();if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();dirty=true};
+ $('#mapChips').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;MAP.filter=b.dataset.r||null;$('#mapChips').querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',x===b));MAP.follow=false;closeSheet();if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();if(MAP.study&&MAP.filter){MAP.focus=null;openSheet({type:'ln',r:MAP.filter})}dirty=true};
  $('#lineChips').innerHTML=rs.map(r=>chip(r,r===LV.r)).join('');
  $('#lineChips').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;LV.r=b.dataset.r;LV.v=0;store.set('tc-line',LV.r);renderLine()};
  markAlerts();
 }
 
 /* ---------- map ---------- */
-const MAP={s:1,tx:0,ty:0,fit:1,sel:null,follow:false,filter:null,pts:[],stp:[]};
+const MAP={s:1,tx:0,ty:0,fit:1,sel:null,follow:false,filter:null,pts:[],stp:[],study:false,focus:null};
 const cv=$('#cv'),cx=cv.getContext('2d');let dirty=true,last=0;
 const K=Math.cos(40.75*Math.PI/180);
 const wx=s=>(s.lon+74)*K*100,wy=s=>(41-s.lat)*100;
 function bbox(ids){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of ids){const x=wx(ST[i]),y=wy(ST[i]);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return[a,b,c,d]}
-function fitTo(ids,pad=.86){const W=cv.clientWidth||360,H=(cv.clientHeight||600)-60;const[a,b,c,d]=bbox(ids);const s=Math.min(W/Math.max(c-a,.5),H/Math.max(d-b,.5))*pad;MAP.s=s;MAP.tx=W/2-(a+c)/2*s;MAP.ty=60+H/2-(b+d)/2*s}
+function fitTo(ids,pad=.86,top=118,bot=0){const W=cv.clientWidth||360,H=(cv.clientHeight||600)-top-bot;const[a,b,c,d]=bbox(ids);const s=Math.min(W/Math.max(c-a,.5),H/Math.max(d-b,.5))*pad;MAP.s=s;MAP.tx=W/2-(a+c)/2*s;MAP.ty=top+H/2-(b+d)/2*s}
 function fitMap(){fitTo(ST.map((s,i)=>i).filter(i=>ST[i].lon>-74.05));MAP.fit=MAP.s}
 function zoomAt(x,y,f){const ns=Math.min(MAP.fit*60,Math.max(MAP.fit*.5,MAP.s*f));const X=(x-MAP.tx)/MAP.s,Y=(y-MAP.ty)/MAP.s;MAP.s=ns;MAP.tx=x-X*ns;MAP.ty=y-Y*ns;dirty=true}
 function drawMap(){
@@ -137,10 +137,11 @@ function drawMap(){
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
  const z=MAP.s/MAP.fit,lw=Math.max(2.5,Math.min(8,2.6*Math.sqrt(z))),S=MAP.s,TX=MAP.tx,TY=MAP.ty,F=MAP.filter;
- cx.lineCap='round';cx.lineJoin='round';
+ cx.lineCap='round';cx.lineJoin='round';drawLand(S,TX,TY,z,W,H);
  const order=Object.keys(LINES).sort((a,b)=>(a===F)-(b===F));
  for(const r of order){cx.globalAlpha=F&&F!==r?.16:1;cx.strokeStyle=lc(r);cx.lineWidth=lw;for(const pi of LINES[r]){cx.beginPath();PAT[pi].st.forEach((s,k)=>{const x=wx(ST[s])*S+TX,y=wy(ST[s])*S+TY;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}}
  cx.globalAlpha=1;MAP.stp=[];
+ if(MAP.study){MAP.pts=[];drawStudy(S,TX,TY,z,W,H,F);return}
  if(z>1.5){const seen=new Set(),rr=Math.min(6,1.6+z*.35);cx.lineWidth=1.8;cx.font=`800 ${z>5?14:12}px TCSans,system-ui,sans-serif`;
   ST.forEach((s,i)=>{const x=wx(s)*S+TX,y=wy(s)*S+TY;if(x<-40||y<-20||x>W+40||y>H+20)return;const g=GOF[i];if(F&&!LSET[F].has(i))return;MAP.stp.push([x,y,g]);cx.fillStyle='#111a33';cx.strokeStyle='#fff';cx.beginPath();cx.arc(x,y,rr,0,7);cx.fill();cx.stroke();if(z>3.2&&!seen.has(g)){seen.add(g);cx.fillStyle='#111a33';cx.lineWidth=4;cx.strokeStyle='#111a33';cx.strokeText(s.name,x+rr+5,y+4);cx.fillStyle='#e9edf5';cx.fillText(s.name,x+rr+5,y+4);cx.lineWidth=1.8}})}
  const TT=trainsNow();MAP.pts=[];let sel=null;
@@ -169,7 +170,8 @@ new ResizeObserver(()=>{dirty=true}).observe(cv);
  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
  cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=xy(e);zoomAt(x,y,Math.exp(-e.deltaY*.0018))},{passive:false});
 }
-function tap(x,y){let best=null,bd=26;for(const p of MAP.pts){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=p}}
+function tap(x,y){if(MAP.study){let bs=null,bd=24;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}if(bs){MAP.focus={gs:new Set([bs[2]])};openSheet({type:'sg',g:bs[2]})}else{closeSheet();MAP.focus=null}dirty=true;return}
+ let best=null,bd=26;for(const p of MAP.pts){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=p}}
  $('#hint').hidden=true;
  if(best){spotTap(best[2]);MAP.sel=best[2].id;openSheet({type:'train',id:best[2].id});dirty=true;return}
  let bs=null;bd=20;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}
@@ -180,6 +182,71 @@ $('#zin').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.6);
 $('#zout').onclick=()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1/1.6);
 $('#zfit').onclick=()=>{MAP.follow=false;if(MAP.filter)fitTo(LINES[MAP.filter].flatMap(pi=>PAT[pi].st));else fitMap();dirty=true};
 
+/* ---------- land: borough shapes to scale (NYC DCP), drawn as raised tiles ---------- */
+let LAND=null;
+const BORO={M:'Manhattan',K:'Brooklyn',Q:'Queens',X:'The Bronx',S:'Staten Island'};
+const LANDC={M:'#26345e',K:'#233157',Q:'#212e53',X:'#25335b',S:'#202c4f'};
+// [text, lat, lon, rotation degrees, kind]  kind: b borough, w water, o outside the city (not drawn)
+const GEO_LABELS=[['MANHATTAN',40.778,-73.967,-61,'b'],['BROOKLYN',40.645,-73.945,0,'b'],['QUEENS',40.715,-73.82,0,'b'],['THE BRONX',40.852,-73.866,0,'b'],['STATEN ISLAND',40.58,-74.15,0,'b'],
+ ['Hudson River',40.79,-73.988,-62,'w'],['East River',40.738,-73.968,-75,'w'],['Upper New York Bay',40.665,-74.045,0,'w'],['Jamaica Bay',40.612,-73.835,0,'w'],['Atlantic Ocean',40.545,-73.98,0,'w'],
+ ['New Jersey',40.735,-74.11,0,'o'],['Nassau County',40.70,-73.66,0,'o'],['Westchester',40.925,-73.845,0,'o']];
+function loadLand(){fetch('land.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.b))return;
+ LAND=j.b.map(([name,code,polys])=>({name,code,polys:polys.map(f=>{const o=[];let x=f[0],y=f[1];o.push([wx({lon:x/1e5}),wy({lat:y/1e5})]);for(let i=2;i+1<f.length;i+=2){x+=f[i];y+=f[i+1];o.push([wx({lon:x/1e5}),wy({lat:y/1e5})])}return o})}));dirty=true}).catch(()=>{})}
+function landPath(p,S,TX,TY,dy){cx.beginPath();for(let k=0;k<p.length;k++){const X=p[k][0]*S+TX,Y=p[k][1]*S+TY+dy;k?cx.lineTo(X,Y):cx.moveTo(X,Y)}cx.closePath()}
+function drawLand(S,TX,TY,z,W,H){if(!LAND)return;const dep=Math.max(3,Math.min(14,2.4*Math.sqrt(z)));
+ cx.fillStyle='#070c1c';for(const b of LAND)for(const p of b.polys){landPath(p,S,TX,TY,dep);cx.fill()}
+ for(const b of LAND){cx.fillStyle=LANDC[b.code]||'#223056';for(const p of b.polys){landPath(p,S,TX,TY,0);cx.fill()}}
+ cx.strokeStyle='#ffffff14';cx.lineWidth=1;for(const b of LAND)for(const p of b.polys){landPath(p,S,TX,TY,0);cx.stroke()}
+ if(z>2.6)return;
+ for(const[t,la,lo,rot,k]of GEO_LABELS){const X=wx({lon:lo})*S+TX,Y=wy({lat:la})*S+TY;if(X<-200||Y<-50||X>W+200||Y>H+50)continue;
+  cx.save();cx.translate(X,Y);cx.rotate(rot*Math.PI/180);cx.textAlign='center';
+  if(k==='b'){cx.font='800 13px TCSans,system-ui,sans-serif';cx.fillStyle='#9fb0dacc';cx.letterSpacing='2px'}else if(k==='w'){cx.font='italic 400 13px TCSans,system-ui,sans-serif';cx.fillStyle='#7d93c9cc'}else{cx.font='600 12px TCSans,system-ui,sans-serif';cx.fillStyle='#8390b0aa'}
+  cx.fillText(t,0,4);cx.restore();cx.letterSpacing='0px'}
+ cx.textAlign='start'}
+
+/* ---------- study map: every station, its name, its daytime trains ---------- */
+function setStudy(on){MAP.study=!!on;$('#mLive').setAttribute('aria-pressed',!on);$('#mStudy').setAttribute('aria-pressed',!!on);$('#msearch').hidden=!on;$('#mq').value='';$('#mres').innerHTML='';
+ if(!on){MAP.focus=null;$('#fcard').hidden=true}MAP.sel=null;MAP.follow=false;closeSheet();$('#hint').hidden=true;renderSpot();dirty=true}
+function drawStudy(S,TX,TY,z,W,H,F){const rad=Math.max(2.6,Math.min(7,1.8+z*.45)),fg=MAP.focus&&MAP.focus.gs,lab=[];
+ ST.forEach((s,i)=>{const x=wx(s)*S+TX,y=wy(s)*S+TY;if(x<-40||y<-20||x>W+40||y>H+20)return;if(F&&!LSET[F].has(i))return;const g=GOF[i],big=GROUPS[g].rs.length>1||(CXG.get(GROUPS[g].cx)||[]).length>1;
+  MAP.stp.push([x,y,g]);cx.fillStyle=big?'#fff':'#111a33';cx.strokeStyle=big?'#111a33':'#fff';cx.lineWidth=big?2:1.6;cx.beginPath();cx.arc(x,y,big?rad+1:rad,0,7);cx.fill();cx.stroke();
+  lab.push([x,y,g,(fg&&fg.has(g)?1000:0)+GROUPS[g].rs.length*2+(big?3:0),big?rad+1:rad])});
+ if(fg){cx.strokeStyle='#ffcf3a';cx.lineWidth=3;for(const[x,y,g,,r]of lab)if(fg.has(g)){cx.beginPath();cx.arc(x,y,r+6,0,7);cx.stroke()}}
+ const all=z>2.2||!!F;if(!all&&!fg)return;
+ lab.sort((a,b)=>b[3]-a[3]);const fs=z>6?15:13,boxes=[],seen=new Set();cx.font=`700 ${fs}px TCSans,system-ui,sans-serif`;let n=0;
+ for(const[x,y,g,,r]of lab){if(seen.has(g)||n>160)continue;const isF=!!(fg&&fg.has(g));if(!all&&!isF)continue;const t=GROUPS[g].name,w=cx.measureText(t).width;let pl=null;
+  for(const dx of[r+7,-(r+7)-w]){const b=[x+dx-3,y-fs/2-4,w+6,fs+8];if(b[0]<2||b[0]+b[2]>W-2)continue;if(!isF&&boxes.some(c=>b[0]<c[0]+c[2]&&c[0]<b[0]+b[2]&&b[1]<c[1]+c[3]&&c[1]<b[1]+b[3]))continue;pl=b;break}
+  if(!pl)continue;seen.add(g);boxes.push(pl);n++;
+  if(isF){cx.fillStyle='#ffcf3a';rr(pl[0],pl[1],pl[2],pl[3],6);cx.fill();cx.fillStyle='#1b1b1b';cx.fillText(t,pl[0]+3,y+fs*.36)}
+  else{cx.lineWidth=4;cx.strokeStyle='#111a33';cx.strokeText(t,pl[0]+3,y+fs*.36);cx.fillStyle='#e9edf5';cx.fillText(t,pl[0]+3,y+fs*.36)}}}
+function groupIds(gs){return [...gs].flatMap(g=>GROUPS[g].m)}
+function fitFocus(gs,bot){const W=cv.clientWidth||360;fitTo(groupIds(gs),.78,118,bot);const lim=MAP.fit*(gs.length===1?14:9);if(MAP.s>lim){const k=lim;const X=(W/2-MAP.tx)/MAP.s,Y=((118+((cv.clientHeight||600)-bot))/2-MAP.ty)/MAP.s;MAP.s=k;MAP.tx=W/2-X*k;MAP.ty=(118+((cv.clientHeight||600)-bot))/2-Y*k}dirty=true}
+function setFilter(r){MAP.filter=r||null;$('#mapChips').querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.r||'')===(r||'')))}
+function focusStation(g){MAP.focus={gs:new Set([g])};$('#fcard').hidden=true;fitFocus([g],(cv.clientHeight||600)*.6);openSheet({type:'sg',g})}
+function showOnMap(q){const f=q.focus;if(!f)return;show('mapv');setStudy(true);MAP.focus={gs:new Set(f.gs)};setFilter(f.r?base(f.r):null);
+ const card=$('#fcard'),txt=q.ty==='who'?`${q.explain}${q.ans.map(sayName).join(', ')}.`:q.explain;
+ card.innerHTML=`<div class="sp-h"><span class="sp-k">Check it on the map</span><button class="ib" id="fcX" aria-label="Close">×</button></div><p>${esc(txt)}</p><div class="row"><button class="btn sm" id="fcMore">${f.sheet&&f.sheet.type==='ln'?'Whole line':'Station details'}</button><button class="btn sm go" id="fcBack">Back to the question</button></div>`;
+ card.hidden=false;fitFocus(f.gs,card.offsetHeight+40);
+ $('#fcX').onclick=()=>{card.hidden=true};$('#fcBack').onclick=()=>show('quizv');
+ $('#fcMore').onclick=()=>{card.hidden=true;if(f.sheet)openSheet(f.sheet)};say(txt)}
+function canonAt(r,g){const out=[];for(const d of['0','1'])for(const pi of((D.can[r]||{})[d]||[])){const sq=gseq(pi),k=sq.indexOf(g);if(k<0)continue;const de=dest(PAT[pi]);if(!out.some(o=>o.dest===de&&o.next===(k+1<sq.length?sq[k+1]:-1)))out.push({dest:de,next:k+1<sq.length?sq[k+1]:-1,prev:k>0?sq[k-1]:-1})}return out}
+function renderSG(g){const G=GROUPS[g],b=BORO[ST[G.m[0]].boro]||'',other=[];for(const gi of CXG.get(G.cx)||[])for(const x of GROUPS[gi].rs)if(!G.rs.includes(x)&&!other.includes(x))other.push(x);
+ const rows=G.rs.map(r=>{const c=canonAt(r,g);const lines=c.length?c.map(o=>o.next<0?`<p>Last stop for trains from <b>${esc(gname(o.prev))}</b></p>`:`<p>To <b>${esc(o.dest)}</b>: next stop <b>${esc(gname(o.next))}</b></p>`).join(''):'<p>Stops here only part of the day.</p>';
+  return `<div class="sgr">${badge(r,36)}<div class="sgt">${lines}</div><button class="btn sm" data-line="${r}" aria-label="All ${esc(sayName(r))} stops">Line</button></div>`}).join('');
+ setB(`<div class="sh-h">${sign(G.name,b)}</div><h3>Trains that stop here on weekdays in the daytime</h3>${rows||'<p class="pcn">No daytime trains.</p>'}${other.length?`<h3>Also in this station</h3><div class="score">${other.map(x=>badge(x,30)).join('')}</div>`:''}`);
+ $('#sheetB').querySelectorAll('[data-line]').forEach(x=>x.onclick=()=>{const r=x.dataset.line;setFilter(base(r));MAP.focus=null;fitTo(LINES[base(r)]?LINES[base(r)].flatMap(pi=>PAT[pi].st):G.m);openSheet({type:'ln',r})})}
+function renderLN(r){const c=D.can[r]||{},pis=(c['1']||c['0']||[]).slice().sort((a,b)=>gseq(b).length-gseq(a).length);if(!pis.length){setB('<p class="pcn">No stop list for this line.</p>');return}
+ const main=gseq(pis[0]),li=g=>{const tx=GROUPS[g].rs.filter(x=>base(x)!==base(r));return `<li style="--lc:${lc(r)}"><button class="lst" data-g="${g}"><i></i><span>${esc(gname(g))}</span><span class="tx">${tx.map(x=>badge(x,20)).join('')}</span></button></li>`};
+ let br='';for(const pi of pis.slice(1)){const s2=gseq(pi);let k=0;while(k<s2.length&&k<main.length&&s2[k]===main[k])k++;if(k>=s2.length)continue;br+=`<h3>Some trains go to ${esc(gname(s2[s2.length-1]))}</h3><p class="pcn">${k?`After ${esc(gname(s2[k-1]))}:`:'From the start:'}</p><ol class="lnl">${s2.slice(k).map(li).join('')}</ol>`}
+ setB(`<div class="sh-h">${badge(r,48)}<div><h2>${esc(sayName(r))} train</h2><p>${esc(gname(main[0]))} to ${esc(gname(main[main.length-1]))} · ${main.length} stops in the daytime</p></div></div><ol class="lnl">${main.map(li).join('')}</ol>${br}`);
+ $('#sheetB').querySelectorAll('.lst').forEach(x=>x.onclick=()=>focusStation(+x.dataset.g))}
+function findStations(t){t=t.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(!t)return[];const seen=new Set(),hit=[];
+ GROUPS.forEach((G,g)=>{const n=G.name.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ');if(!n.includes(t)||seen.has(G.name+'|'+G.cx))return;seen.add(G.name+'|'+G.cx);hit.push([n.startsWith(t)?0:n.split(' ').some(w=>w.startsWith(t))?1:2,g])});
+ return hit.sort((a,b)=>a[0]-b[0]||GROUPS[a[1]].name.localeCompare(GROUPS[b[1]].name)).slice(0,6).map(x=>x[1])}
+$('#mLive').onclick=()=>setStudy(false);$('#mStudy').onclick=()=>setStudy(true);
+$('#mq').oninput=()=>{const r=findStations($('#mq').value);$('#mres').innerHTML=r.map(g=>`<button class="mr" data-g="${g}">${esc(GROUPS[g].name)}<span>${GROUPS[g].rs.map(x=>badge(x,18)).join('')}</span></button>`).join('')||($('#mq').value.trim()?'<p class="pcn">No station with that name.</p>':'')};
+$('#mres').onclick=e=>{const b=e.target.closest('.mr');if(!b)return;$('#mq').value='';$('#mres').innerHTML='';$('#mq').blur();focusStation(+b.dataset.g)};
+
 /* ---------- spotter missions (find a real train on the live map) ---------- */
 const SP={m:null,msg:''};
 function spotOK(T,m){if(!T||!m||T.rb!==m.rb)return false;try{return details(T).dest===m.dest}catch(e){return false}}
@@ -189,7 +256,7 @@ function newSpot(){const TT=trainsNow().filter(T=>T.rb!=='SI'),fav=me().team;let
   if(d&&!(SP.m&&SP.m.rb===T.rb&&SP.m.dest===d)){SP.m={rb:T.rb,dest:d};SP.msg='';renderSpot();return}}
  SP.m=null;renderSpot()}
 const spotSay=()=>`Spotter mission. Find ${art(SP.m.rb)} ${sayName(SP.m.rb)} train going to ${spoken(SP.m.dest)}. Tap it on the map!`;
-function renderSpot(){const el=$('#spot');if(!el)return;const m=SP.m;if(!m){el.hidden=true;return}el.hidden=false;
+function renderSpot(){const el=$('#spot');if(!el)return;const m=SP.m;if(!m||MAP.study){el.hidden=true;return}el.hidden=false;
  const h=$('#hint');if(h)h.hidden=true;
  el.innerHTML=`<div class="sp-h"><span class="sp-k">Spotter mission</span><button class="ib" id="spSay" aria-label="Read the mission to me">${SPK_ON}</button><button class="ib" id="spShow" aria-label="Show only ${esc(sayName(m.rb))} trains on the map"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4Z"/></svg></button><button class="ib" id="spNew" aria-label="New mission">↻</button></div><p>Find ${art(m.rb)} ${badge(m.rb,26)} train going to <b>${esc(m.dest)}</b>. Tap it!</p><p class="sp-f" aria-live="polite">${esc(SP.msg)}</p>`;
  $('#spSay').onclick=()=>{hush();const w=SOUND;SOUND=true;say(spotSay());SOUND=w};
@@ -211,21 +278,22 @@ function findT(id){return trainsNow().find(x=>x.id===id)}
 let shLast='';
 function setB(h){if(h!==shLast){shLast=h;$('#sheetB').innerHTML=h;return true}return false}
 function richAlert(t){return esc(t).replace(/\[([A-Z0-9]{1,3})\]/g,(m,x)=>{const y=x==='S'?'GS':x==='SIR'?'SI':routeOf(x);return y&&RT[base(y)]?badge(y,22):m}).replace(/\n+/g,'<br>')}
-function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
+function renderSheet(){if(SH&&SH.type==='sg'){renderSG(SH.g);return}if(SH&&SH.type==='ln'){renderLN(SH.r);return}
+if(!SH)return;const B={set innerHTML(h){setB(h)}};
  if(SH.type==='players'){renderPlayers();return}
  if(SH.type==='info'){const tg=(k,l,sub)=>`<div class="tg"><span>${l}${sub?`<small class="dim" style="display:block;font-weight:500">${sub}</small>`:''}</span><button data-k="${k}" aria-pressed="${k==='sound'?SOUND:!!PROG[k]}" aria-label="${l}"></button></div>`;
-  B.innerHTML=`<div class="pc"><div class="sh-h">${mascot('happy',48)}<div><h2>Grown-ups corner</h2><p>${liveOn()?'<b class="lv">LIVE</b> trains from the MTA feed, updated every 30 seconds':'Trains from the timetable (live feed not reachable right now)'}</p></div></div>
+  B.innerHTML=`<div class="pc"><div class="sh-h">${mascot('happy',48)}<div><h2>Grown-ups corner</h2><p>${liveOn()?`<b class="lv">LIVE</b> trains from the MTA feed, updated every 30 seconds.${LIVE.lag>60?` The feed is ${Math.round(LIVE.lag/60)} min behind, so trains may not be where they really are.`:''}`:'Trains from the timetable (live feed not reachable right now)'}</p></div></div>
   <h3>This week: ${esc(name||'this player')}</h3>${weekHTML()}${PL.list.length>1?'<p class="pcn">Switch players (tap the name at the top) to see another week.</p>':''}
   <h3>Players and saving</h3>${(()=>{const[k,t]=storageNote();return `<p class="stbox ${k}">${esc(t)}</p>`})()}<p class="pcn">Progress saves after every answer. Each player has their own stars, cards, level and settings.</p>
   ${PL.list.map(p=>{const pr=p.id===PL.active?PROG:p.prog;return `<div class="prow"><span><b>${esc(p.name||'New player')}</b><small class="dim">★ ${pr.stars} · ${pr.lines.length} card${pr.lines.length===1?'':'s'} · ${pr.days.length} day${pr.days.length===1?'':'s'} played${p.last?` · last played ${new Date(p.last).toLocaleDateString()}`:''}</small><small class="bk">${esc(backupState(p))}</small></span><span class="pbtn"><button class="btn sm go" data-copy="${p.id}">Back up</button>${PL.list.length>1?`<button class="btn sm" data-del="${p.id}">Remove</button>`:''}</span></div>`}).join('')}
   <p class="pcn"><b>Back up</b> sends his save to you (text it or email it to yourself). To pick up on any device or browser, open the game there and paste that message here.</p>
   <div class="loadc"><input id="codeIn" class="inp" placeholder="Paste a save code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn go" id="codeGo">Load</button></div><p class="pcn" id="codeMsg" aria-live="polite"></p><textarea id="codeOut" class="inp" rows="3" readonly hidden></textarea>
-  <p class="pcn"><b>Best setup if he plays now and then:</b> on iPhone or iPad, open the game in Safari, tap Share, then Add to Home Screen, and always open it from that icon. On Android, open it in Chrome, tap the ⋮ menu, then Add to Home screen or Install app. The Home Screen app keeps its own save, separate from the browser, so move existing progress into it with a backup.</p>
+  <p class="pcn"><b>Best setup if he plays now and then:</b> on iPhone or iPad, open the game in Safari, tap Share, then Add to Home Screen, and always open it from that icon. On Android, open it in Chrome, tap the ⋮ menu, then Add to Home screen or Install app. On iPhone and iPad the Home Screen app keeps its own save, separate from Safari, so move existing progress into it with a backup. On Android it shares Chrome's save.</p>
   <h3>Settings</h3>${tg('auto','Read questions out loud','Good for early readers')}${tg('sound','Sounds and announcements')}${tg('calm','Calm mode','Less motion, no confetti')}
   <p class="fl2">Suggest a break after this many rounds in a day<small class="dim">The end-of-round screen says it's a good place to stop. Nothing locks.</small></p><div class="lvl brk" role="group" aria-label="Suggest a break after">${[[0,'Off'],[2,'2'],[3,'3'],[5,'5']].map(([n,l])=>`<button data-b="${n}" aria-pressed="${PROG.brk===n}">${l}${n?'<small>rounds</small>':''}</button>`).join('')}</div>
   <div class="lvl" style="margin-top:12px">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
   <h3>What the games practice</h3><ul>
-  <li><b>Train clock</b>: telling time to 5 minutes with a.m./p.m. (Easy, grade 2 standard 2.MD.C.7); minutes and elapsed time from real arrival and ride times (Medium/Expert, grade 3 standard 3.MD.A.1)</li>
+  <li><b>Train clock</b>: telling time to 5 minutes on a clock face (Easy, grade 2 standard 2.MD.C.7); minutes and elapsed time from real arrival and ride times (Medium/Expert, grade 3 standard 3.MD.A.1)</li>
   <li><b>Which way?</b>: compass rose and north/south/east/west on a real route map; northeast, southwest and the rest at Expert (grade 2–3 map skills)</li>
   <li><b>Uptown numbers</b>: comparing 2- and 3-digit numbers with street numbers (2.NBT.A.4)</li>
   <li><b>Count the stops</b>: counting on, with a picture of the stops at Easy</li>
@@ -239,7 +307,7 @@ function renderSheet(){if(!SH)return;const B={set innerHTML(h){setB(h)}};
   <li>Challenge mode is pass-the-phone on one device. Nothing goes online.</li>
   <li>Spotter missions (on the map) and ride missions (after each round) point him at real trains and real rides.</li></ul>
   <h3>Play together</h3><ul><li>Play Challenge with him. Grown-ups get Expert questions, so he can beat you.</li><li>Try the ride mission at the end of a round on your next trip.</li><li>On a real ride, have him predict the next stop, then check the live map.</li><li>Ask him to explain an answer to you. Teaching it back builds the skill.</li></ul>
-  <p class="note">Data: MTA, under its developer terms. Not made or endorsed by the MTA.</p></div>`;
+  <h3>Where the facts come from</h3><p class="pcn">Trains, stations and routes come from the MTA's public data: the live train feed, the subway timetable, and the MTA Subway Stations list (which trains stop at each station on weekdays in the daytime). Questions use daytime service. Answers that are only true at night, on weekends or in rush hours are never offered as wrong choices. Train positions can be late or wrong; for a real trip, check the MTA.</p><p class="pcn">Land and water on the map: NYC Department of City Planning borough boundaries (NYC Open Data).</p><p class="note">Train Control is a free family game. It is not made, licensed or endorsed by the MTA.</p></div>`;
   $('#sheetB').querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='sound'){SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush()}else{PROG[k]=!PROG[k];saveProg();applyCalm()}b.setAttribute('aria-pressed',k==='sound'?SOUND:!!PROG[k])});
   $('#sheetB').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const p=PL.list.find(x=>x.id===b.dataset.copy);if(!p)return;const c=backupText(p),out=$('#codeOut'),msg=$('#codeMsg');askPersist();
    const ok=t=>{markBackup(p);msg.textContent=t;const row=b.closest('.prow');const bk=row&&row.querySelector('.bk');if(bk)bk.textContent=backupState(p)};
@@ -315,11 +383,15 @@ const listT=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':''
 const qRoutes=()=>QR.filter(r=>D.mid.includes(r)&&D.can[r]);
 const gseq=pi=>PAT[pi].st.map(s=>GOF[s]);
 const gname=g=>GROUPS[g].name;
-function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gname(GOF[P.st[i+1]]);const c=[];
+// Every pattern the route ever runs (nights, rush hours, weekends): facts true at those times
+// are never offered as wrong answers, so a rider who knows them is never marked wrong.
+function anyNext(r,d,g){const o=new Set();for(const P of PAT){if(P.rb!==base(r)||String(P.d)!==String(d))continue;const s=P.st.map(x=>GOF[x]);for(let k=0;k+1<s.length;k++)if(s[k]===g&&s[k+1]!==g)o.add(gname(s[k+1]))}return o}
+function anyDest(r,d){return new Set(PAT.filter(P=>P.rb===base(r)&&String(P.d)===String(d)).map(P=>dest(P)))}
+function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gname(GOF[P.st[i+1]]),also=anyNext(r,d,g);const c=[];
  if(!easy)for(const r2 of GROUPS[g].rs){if(r2===r)continue;for(const p2 of(D.can[r2]||{})[d]||[]){const s=gseq(p2),k=s.indexOf(g);if(k>=0&&k+1<s.length)c.push(gname(s[k+1]))}}
  if(i+2<P.st.length)c.push(gname(GOF[P.st[i+2]]));if(i>0)c.push(gname(GOF[P.st[i-1]]));
  shuffle(P.st.map(s=>gname(GOF[s]))).forEach(x=>c.push(x));
- const out=[];for(const x of c)if(x!==right&&!out.includes(x))out.push(x);
+ const here=gname(g),out=[];for(const x of c)if(x!==right&&x!==here&&!also.has(x)&&!out.includes(x))out.push(x);
  return shuffle([right,...out.slice(0,need)]).map(x=>({t:x,ok:x===right}))}
 /* ---------- progress, stars, ranks ---------- */
 const SKILLS=['who','next','which','end','clock','compass','count','north','graph'];
@@ -394,7 +466,7 @@ function miniMap(P,mode){const ids=P.st,W=240,H=220,pd=26;const xs=ids.map(i=>wx
  const[sx,sy]=pts[0],[ex,ey]=pts[pts.length-1];
  return `<svg class="minimap" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Map of the route"><polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${arrows}<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="8" fill="#fff" stroke="#0c1430" stroke-width="2"/><path transform="translate(${ex.toFixed(1)},${ey.toFixed(1)})" d="M0,-12 L3.5,-3.8 12,-3.8 5.2,1.6 7.6,10 0,5 -7.6,10 -5.2,1.6 -12,-3.8 -3.5,-3.8Z" fill="#ffcf3a" stroke="#0c1430" stroke-width="1.5"/><g transform="translate(${W-26},36)"><circle r="17" fill="#0c1430" stroke="#ffffff55"/><path d="M0,-13 L4,0 L0,13 L-4,0Z" fill="#fff"/><path d="M0,-13 L4,0 L-4,0Z" fill="#ff5a5f"/><text y="-20" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="TCSans,system-ui,sans-serif">N</text></g></svg>`}
 let NUMS=null;
-function numStations(){if(NUMS)return NUMS;const seen=new Map();ST.forEach(s=>{const m=/^(\d+) St\b/.exec(s.name);if(!m)return;if(s.lat<40.70||s.lon<-74.02||s.lon>-73.92)return;const n=+m[1];if(!seen.has(n))seen.set(n,{n,lat:s.lat,name:s.name.replace(/-.*/,'')})});NUMS=[...seen.values()];return NUMS}
+function numStations(){if(NUMS)return NUMS;const seen=new Map();ST.forEach(s=>{const m=/^(\d+) St\b/.exec(s.name);if(!m||s.boro!=='M')return;const n=+m[1];if(!seen.has(n))seen.set(n,{n,lat:s.lat,g:GOF[ST.indexOf(s)],name:s.name.replace(/-.*/,'')})});NUMS=[...seen.values()];return NUMS}
 const sign=(t,sub)=>`<div class="sign">${sub?`<small>${esc(sub)}</small>`:''}${esc(t)}</div>`;
 const uniq=a=>[...new Set(a)];
 function numOpts(right,cands,n){const o=[right];for(const c of shuffle(cands.slice()))if(c>0&&!o.includes(c)&&o.length<n)o.push(c);return shuffle(o)}
@@ -402,43 +474,44 @@ function numOpts(right,cands,n){const o=[right];for(const c of shuffle(cands.sli
 /* ---------- question builders ---------- */
 function bWho(L){let g,t=0;const ok=n=>L===1?n>=1&&n<=2:L===2?n>=2&&n<=4:n>=4;do{g=rnd(GROUPS.length);t++}while(t<800&&(!GROUPS[g].rs.length||GROUPS[g].rs.includes('SI')||!ok(GROUPS[g].rs.length)));
  const ans=uniq(GROUPS[g].rs.map(r=>['GS','FS','H'].includes(r)?'S':r));
- return{ty:'who',multi:true,ans,q:'Which trains stop here in the daytime? Tap all of them!',say:`Which trains stop at ${spoken(gname(g))} in the daytime? Tap all of them.`,vis:sign(gname(g),'Station'),explain:`At ${gname(g)}: `,explainB:ans}}
+ return{ty:'who',focus:{gs:[g],sheet:{type:'sg',g}},multi:true,ans,q:'Which trains stop here on weekdays in the daytime? Tap all of them!',say:`Which trains stop at ${spoken(gname(g))} on weekdays in the daytime? Tap all of them.`,vis:sign(gname(g),'Station'),explain:`At ${gname(g)}: `,explainB:ans}}
 function bNext(L){const r=pick(qRoutes()),d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi],i=rnd(P.st.length-1);const o=nextOptions(r,d,pi,i,L===3?3:2,L===1);const right=o.find(x=>x.ok).t;
- return{ty:'next',r,q:`You're on ${art(r)} ${sayName(r)} train to ${dest(P)}. What's the next stop?`,say:`You're on ${art(r)} ${sayName(r)} train to ${spoken(dest(P))}. You are at ${spoken(gname(GOF[P.st[i]]))}. What's the next stop?`,vis:sign(gname(GOF[P.st[i]]),'You are at'),opts:o.map(x=>({h:esc(x.t),ok:x.ok,s:x.t})),explain:`After ${gname(GOF[P.st[i]])} comes ${right}.`}}
+ return{ty:'next',r,focus:{r,d,gs:[GOF[P.st[i]],GOF[P.st[i+1]]],sheet:{type:'sg',g:GOF[P.st[i]]}},q:`In the daytime, you're on ${art(r)} ${sayName(r)} train to ${dest(P)}. What's the next stop?`,say:`In the daytime, you're on ${art(r)} ${sayName(r)} train to ${spoken(dest(P))}. You are at ${spoken(gname(GOF[P.st[i]]))}. What's the next stop?`,vis:sign(gname(GOF[P.st[i]]),'You are at'),opts:o.map(x=>({h:esc(x.t),ok:x.ok,s:x.t})),explain:`After ${gname(GOF[P.st[i]])} comes ${right}.`}}
 function bWhich(L){const rs=qRoutes(),r=pick(rs),pi=pick(D.can[r]['0']),s=gseq(pi);if(s.length<5)return bWhich(L);const i=rnd(s.length-3),seq=s.slice(i,i+4);
  const has=(a,b)=>{for(let k=0;k+b.length<=a.length;k++)if(b.every((x,j)=>a[k+j]===x))return true;return false};const set=new Set();
  for(const r2 of Object.keys(D.can))for(const d of['0','1'])for(const p2 of D.can[r2][d]||[]){const s2=gseq(p2);if(has(s2,seq)||has(s2,seq.slice().reverse()))set.add(base(r2))}
- const near=shuffle(rs.filter(x=>!set.has(x)&&seq.some(g=>GROUPS[g].rs.includes(x)))),far=shuffle(rs.filter(x=>!set.has(x)&&!near.includes(x)));
+ const ever=new Set(set);PAT.forEach((P2,p2)=>{const s2=gseq(p2);if(has(s2,seq)||has(s2,seq.slice().reverse()))ever.add(P2.rb)});
+ const near=shuffle(rs.filter(x=>!ever.has(x)&&seq.some(g=>GROUPS[g].rs.includes(x)))),far=shuffle(rs.filter(x=>!ever.has(x)&&!near.includes(x)));
  const n=L===1?3:4,pool=L===1?[...far,...near]:[...near,...far],opts=shuffle([r,...pool.slice(0,n-1)]);const also=[...set].filter(x=>x!==r&&QR.includes(x));
- return{ty:'which',grid:true,q:'Which train makes these 4 stops in a row?',say:'Which train makes these four stops in a row? '+seq.map(g=>spoken(gname(g))).join(', then '),vis:`<div class="mini">${seq.map(g=>`<div>${esc(gname(g))}</div>`).join('')}</div>`,opts:opts.map(x=>({h:badge(x,54),ok:set.has(x),s:sayName(x)})),explain:also.length?`The ${listT([r,...also].map(sayName))} all stop there in a row.`:`It's the ${sayName(r)}.`}}
-function bEnd(L){const rs=qRoutes(),r=pick(rs),d=pick(['0','1']),pis=D.can[r][d],pi=pick(pis),P=PAT[pi],from=gname(GOF[P.st[0]]),ok=uniq(pis.map(p=>dest(PAT[p])));
- const pool=[];for(const r2 of rs)for(const dd of['0','1'])for(const p2 of D.can[r2][dd]||[]){const n=dest(PAT[p2]);if(!ok.includes(n)&&n!==from&&!pool.includes(n))pool.push(n)}
+ return{ty:'which',focus:{r,gs:seq,sheet:{type:'ln',r}},grid:true,q:'Which train makes these 4 stops in a row in the daytime?',say:'Which train makes these four stops in a row in the daytime? '+seq.map(g=>spoken(gname(g))).join(', then '),vis:`<div class="mini">${seq.map(g=>`<div>${esc(gname(g))}</div>`).join('')}</div>`,opts:opts.map(x=>({h:badge(x,54),ok:set.has(x),s:sayName(x),id:x})),explain:also.length?`The ${listT([r,...also].map(sayName))} all stop there in a row.`:`It's the ${sayName(r)}.`}}
+function bEnd(L){const rs=qRoutes(),r=pick(rs),d=pick(['0','1']),pis=D.can[r][d],pi=pick(pis),P=PAT[pi],from=gname(GOF[P.st[0]]),ok=uniq(pis.map(p=>dest(PAT[p]))),ever=anyDest(r,d);
+ const pool=[];for(const r2 of rs)for(const dd of['0','1'])for(const p2 of D.can[r2][dd]||[]){const n=dest(PAT[p2]);if(!ok.includes(n)&&!ever.has(n)&&n!==from&&!pool.includes(n))pool.push(n)}
  const opts=shuffle([dest(P),...shuffle(pool).slice(0,L===1?2:3)]);
- return{ty:'end',r,q:`${art(r)==='an'?'An':'A'} ${sayName(r)} train leaves ${from}. Where is the end of the line?`,say:`${art(r)==='an'?'An':'A'} ${sayName(r)} train leaves ${spoken(from)}. Where is the end of the line?`,vis:'',opts:opts.map(x=>({h:esc(x),ok:ok.includes(x),s:x})),explain:`The ${sayName(r)} goes all the way to ${listT(ok)}.`}}
+ return{ty:'end',r,focus:{r,d,gs:[GOF[P.st[0]],...pis.map(p=>GOF[PAT[p].st[PAT[p].st.length-1]])],sheet:{type:'ln',r}},q:`In the daytime, ${art(r)} ${sayName(r)} train leaves ${from}. Where is the end of the line?`,say:`In the daytime, ${art(r)} ${sayName(r)} train leaves ${spoken(from)}. Where is the end of the line?`,vis:'',opts:opts.map(x=>({h:esc(x),ok:ok.includes(x),s:x})),explain:`In the daytime, ${sayName(r)} trains from ${from} go all the way to ${listT(ok)}.`}}
 function bClock(L){
  if(L===1){const h=1+rnd(12),m=5*rnd(12),min=h*60+m,lab=x=>{const hh=Math.floor(x/60)%12||12;return `${hh}:${pad2(x%60)}`};const c=[min+5,min-5,min+60,min-60];const sw=m/5,hs=(sw||12)*60+(h%12)*5;if(hs!==min)c.unshift(hs);
   const o=[lab(min)];for(const x of c){const s=lab(((x%720)+720)%720);if(!o.includes(s)&&o.length<4)o.push(s)}
-  return{ty:'clock',q:'What time does the station clock show?',say:'What time does the station clock show?',vis:clockSVG(min,170),opts:shuffle(o).map(x=>({h:x,ok:x===lab(min),s:x})),explain:`The short hand points to ${h}. The long hand points to ${m?m/5:12}, which means ${m} minutes. So it's ${lab(min)}.`}}
+  return{ty:'clock',q:'What time does the station clock show?',say:'What time does the station clock show?',vis:clockSVG(min,170),opts:shuffle(o).map(x=>({h:x,ok:x===lab(min),s:x})),explain:`${m===0?`The short hand points to ${h}`:m<30?`The short hand is just past ${h}`:`The short hand is between ${h} and ${h%12+1}`}. The long hand points to ${m?m/5:12}, which means ${m} minutes. So it's ${lab(min)}.`}}
  const now=nowMin();
  if(L===2){const gs=shuffle(GROUPS.map((g,i)=>i).filter(i=>GROUPS[i].rs.length>=2)).slice(0,40);for(const g of gs){const a=stationArrivals(g,1500).filter(x=>x[0]>=150);if(!a.length)continue;const[w,r,dd]=a[0],wait=Math.max(2,Math.round(w/60)),ans=now+wait;
    const o=numOpts(ans,[ans+1,ans-1,ans+2,ans-2,ans+5,ans-5,ans+10],4).map(fmtT);
-   return{ty:'clock',q:`It's ${fmtT(now)}. The next ${sayName(r)} train to ${dd} comes to ${gname(g)} in ${wait} minutes. What time will it get there?`,say:`It's ${fmtT(now)}. The next ${sayName(r)} train comes to ${spoken(gname(g))} in ${wait} minutes. What time will it get there?`,vis:`<div class="clk2">${clockSVG(now,120)}<div>${badge(r,40)}<b>${wait} min</b></div></div>`,opts:o.map(x=>({h:x,ok:x===fmtT(ans),s:x})),explain:`${fmtT(now)} plus ${wait} minutes is ${fmtT(ans)}.`}}}
+   return{ty:'clock',focus:{r,gs:[g],sheet:{type:'sg',g}},q:`It's ${fmtT(now)}. The next ${sayName(r)} train to ${dd} comes to ${gname(g)} in ${wait} minutes. What time will it get there?`,say:`It's ${fmtT(now)}. The next ${sayName(r)} train comes to ${spoken(gname(g))} in ${wait} minutes. What time will it get there?`,vis:`<div class="clk2">${clockSVG(now,120)}<div>${badge(r,40)}<b>${wait} min</b></div></div>`,opts:o.map(x=>({h:x,ok:x===fmtT(ans),s:x})),explain:`${fmtT(now)} plus ${wait} minutes is ${fmtT(ans)}.`}}}
  for(let t=0;t<60;t++){const r=pick(qRoutes()),d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi];const i=rnd(P.st.length-2),j=i+1+rnd(P.st.length-1-i);const ride=Math.round((P.off[j]-P.off[i])*30/60);if(ride<12||ride>55)continue;const ans=now+ride,cross=Math.floor(ans/60)!==Math.floor(now/60);
   const c=[ans+10,ans-10,ans+5,ans-5,ans+1];if(cross)c.unshift(ans-60);const o=numOpts(ans,c,4).map(fmtT);
-  return{ty:'clock',q:`You get on the ${sayName(r)} at ${gname(GOF[P.st[i]])} at ${fmtT(now)}. The ride to ${gname(GOF[P.st[j]])} takes ${ride} minutes. What time do you get there?`,say:`You get on the ${sayName(r)} at ${spoken(gname(GOF[P.st[i]]))} at ${fmtT(now)}. The ride to ${spoken(gname(GOF[P.st[j]]))} takes ${ride} minutes. What time do you get there?`,vis:`<div class="clk2">${clockSVG(now,120)}<div>${badge(r,40)}<b>${ride} min ride</b></div></div>`,opts:o.map(x=>({h:x,ok:x===fmtT(ans),s:x})),explain:`${fmtT(now)} plus ${ride} minutes is ${fmtT(ans)}.${cross?' The hour changed on the way!':''}`}}
+  return{ty:'clock',focus:{r,d,gs:[GOF[P.st[i]],GOF[P.st[j]]],sheet:{type:'ln',r}},q:`You get on the ${sayName(r)} at ${gname(GOF[P.st[i]])} at ${fmtT(now)}. The ride to ${gname(GOF[P.st[j]])} takes ${ride} minutes. What time do you get there?`,say:`You get on the ${sayName(r)} at ${spoken(gname(GOF[P.st[i]]))} at ${fmtT(now)}. The ride to ${spoken(gname(GOF[P.st[j]]))} takes ${ride} minutes. What time do you get there?`,vis:`<div class="clk2">${clockSVG(now,120)}<div>${badge(r,40)}<b>${ride} min ride</b></div></div>`,opts:o.map(x=>({h:x,ok:x===fmtT(ans),s:x})),explain:`${fmtT(now)} plus ${ride} minutes is ${fmtT(ans)}.${cross?' The hour changed on the way!':''}`}}
  return bClock(1)}
 function bCompass(L){for(let t=0;t<200;t++){const r=pick(qRoutes()),d=pick(['0','1']),pi=pick(D.can[r][d]),P=PAT[pi];const h=heading(P.st[0],P.st[P.st.length-1]);const ans=L===3?dir8(h):dir4(h);if(!ans||(L===3&&ans.length===1&&Math.random()<.6))continue;
   const keys=L===3?['NW','N','NE','W','','E','SW','S','SE']:['','N','','W','','E','','S',''];
-  return{ty:'compass',compass:keys,q:`This ${sayName(r)} train goes from ${gname(GOF[P.st[0]])} to ${dest(P)}. Which way is it going?`,say:`This ${sayName(r)} train goes from ${spoken(gname(GOF[P.st[0]]))} to ${spoken(dest(P))}. ${L===1?'Follow the arrows.':'Look at the star.'} Which way is it going?`,vis:`${miniMap(P,L===1?'arrow':'star')}<p class="cap">${L===1?'Follow the arrows':'The white dot is the start. The star is the end.'}</p>`,opts:keys.map(k=>k?{h:k,ok:k===ans,s:DIRW[k],k}:null),explain:`${dest(P)} is to the ${DIRW[ans].toLowerCase()} of ${gname(GOF[P.st[0]])}. ${ans==='N'?'On a map, north is up.':ans==='S'?'On a map, south is down.':ans==='E'?'On a map, east is to the right.':ans==='W'?'On a map, west is to the left.':'It goes two ways at once: '+DIRW[ans].toLowerCase()+'.'}`}}
+  return{ty:'compass',focus:{r,d,gs:[GOF[P.st[0]],GOF[P.st[P.st.length-1]]],sheet:{type:'ln',r}},compass:keys,q:`This ${sayName(r)} train goes from ${gname(GOF[P.st[0]])} to ${dest(P)}. Which way is it going?`,say:`This ${sayName(r)} train goes from ${spoken(gname(GOF[P.st[0]]))} to ${spoken(dest(P))}. ${L===1?'Follow the arrows.':'Look at the star.'} Which way is it going?`,vis:`${miniMap(P,L===1?'arrow':'star')}<p class="cap">${L===1?'Follow the arrows':'The white dot is the start. The star is the end.'}</p>`,opts:keys.map(k=>k?{h:k,ok:k===ans,s:DIRW[k],k}:null),explain:`${dest(P)} is to the ${DIRW[ans].toLowerCase()} of ${gname(GOF[P.st[0]])}. ${ans==='N'?'On a map, north is up.':ans==='S'?'On a map, south is down.':ans==='E'?'On a map, east is to the right.':ans==='W'?'On a map, west is to the left.':'It goes two ways at once: '+DIRW[ans].toLowerCase()+'.'}`}}
  return bNext(L)}
-function bCount(L){const lo=L===1?2:L===2?4:9,hi=L===1?4:L===2?9:18;for(let t=0;t<100;t++){const r=pick(qRoutes()),d=pick(['0','1']),P=PAT[pick(D.can[r][d])];const k=lo+rnd(hi-lo+1);if(P.st.length<=k+1)continue;const i=rnd(P.st.length-k),j=i+k;const nm=x=>gname(GOF[P.st[x]]);
+function bCount(L){const lo=L===1?2:L===2?4:9,hi=L===1?4:L===2?9:18;for(let t=0;t<100;t++){const r=pick(qRoutes()),d=pick(['0','1']),P=PAT[pick(D.can[r][d])];const k=lo+rnd(hi-lo+1);if(P.st.length<=k+1)continue;const i=rnd(P.st.length-k),j=i+k;const nm=x=>gname(GOF[P.st[x]]);const g0=GOF[P.st[i]],g1=GOF[P.st[j]];if(D.can[r][d].some(p2=>{const s2=gseq(p2),a=s2.indexOf(g0),b=s2.indexOf(g1);return a>=0&&b>=0&&b-a!==k}))continue;
   const path=P.st.slice(i,j+1).map(s=>gname(GOF[s]));const o=numOpts(k,[k+1,k-1,k+2,k-2],L===1?3:4);
-  return{ty:'count',q:`On the ${sayName(r)}, you start at ${nm(i)}. How many stops until ${nm(j)}?`,say:`On the ${sayName(r)}, you start at ${spoken(nm(i))}. How many stops until ${spoken(nm(j))}?`,vis:L===1?`<div class="mini cnt" style="--lc:${lc(r)}">${path.map((p,x)=>`<div class="${x===0?'st0':x===path.length-1?'st1':''}">${esc(p)}</div>`).join('')}</div>`:`<div class="pair">${sign(nm(i),'Start')}<span class="arrowd">↓</span>${sign(nm(j),'Get off')}</div>`,grid:true,opts:o.map(x=>({h:`<span class="num">${x}</span>`,ok:x===k,s:String(x)})),explain:k<=6?`${path.join(' → ')}. That's ${k} stops.`:`From ${nm(i)} to ${nm(j)} is ${k} stops.`}}
+  return{ty:'count',focus:{r,d,gs:P.st.slice(i,j+1).map(x=>GOF[x]),sheet:{type:'ln',r}},q:`In the daytime, you ride the ${sayName(r)} from ${nm(i)}. How many stops until ${nm(j)}?`,say:`In the daytime, you ride the ${sayName(r)} from ${spoken(nm(i))}. How many stops until ${spoken(nm(j))}?`,vis:L===1?`<div class="mini cnt" style="--lc:${lc(r)}">${path.map((p,x)=>`<div class="${x===0?'st0':x===path.length-1?'st1':''}">${esc(p)}</div>`).join('')}</div>`:`<div class="pair">${sign(nm(i),'Start')}<span class="arrowd">↓</span>${sign(nm(j),'Get off')}</div>`,grid:true,opts:o.map(x=>({h:`<span class="num">${x}</span>`,ok:x===k,s:String(x)})),explain:k<=6?`${path.join(' → ')}. That's ${k} stops.`:`From ${nm(i)} to ${nm(j)} is ${k} stops.`}}
  return bNext(L)}
 function bNorth(L){const N=numStations(),n=L===1?2:L===2?3:4;for(let t=0;t<200;t++){const p=shuffle(N.slice()).slice(0,n);const ns=p.map(x=>x.n);if(new Set(ns).size<n)continue;if(L===1&&Math.abs(ns[0]-ns[1])<20)continue;
   const up=L<3||Math.random()<.5,best=p.reduce((a,b)=>(up?b.n>a.n:b.n<a.n)?b:a);const byLat=p.reduce((a,b)=>(up?b.lat>a.lat:b.lat<a.lat)?b:a);if(byLat!==best)continue;
   const sorted=p.slice().sort((a,b)=>a.n-b.n);
-  return{ty:'north',q:`In Manhattan, which stop is farthest ${up?'uptown (north)':'downtown (south)'}?`,say:`In Manhattan, which stop is farthest ${up?'uptown, north':'downtown, south'}? `+p.map(x=>spoken(x.name)).join(', or '),vis:'',grid:n<=2,opts:p.map(x=>({h:esc(x.name),ok:x===best,s:x.name})),explain:`Street numbers get bigger as you go uptown. ${sorted.map(x=>x.n).join(' < ')}, so ${best.name} is farthest ${up?'uptown':'downtown'}.`}}
+  return{ty:'north',focus:{gs:p.map(x=>x.g)},q:`In Manhattan, which stop is farthest ${up?'uptown (north)':'downtown (south)'}?`,say:`In Manhattan, which stop is farthest ${up?'uptown, north':'downtown, south'}? `+p.map(x=>spoken(x.name)).join(', or '),vis:'',grid:n<=2,opts:p.map(x=>({h:esc(x.name),ok:x===best,s:x.name})),explain:`Street numbers get bigger as you go uptown. ${sorted.map(x=>x.n).join(' < ')}, so ${best.name} is farthest ${up?'uptown':'downtown'}.`}}
  return bNext(L)}
 function bGraph(L){const cnt={};for(const T of trainsNow())if(QR.includes(T.rb))cnt[T.rb]=(cnt[T.rb]||0)+1;const lines=Object.keys(cnt).filter(r=>cnt[r]>0);if(lines.length<4)return bNext(L);
  for(let t=0;t<80;t++){const k=L===3?4:3,pk=shuffle(lines.slice()).slice(0,k);const v=pk.map(r=>cnt[r]);if(new Set(v).size<k)continue;const mx=Math.max(...v);
@@ -493,10 +566,11 @@ function renderQ(){const q=RND.q;let ops;
  else if(q.compass)ops=`<div class="compass-opts${q.compass[0]?' c8':''}">${q.compass.map((k,i)=>k?`<button class="op" data-i="${i}" aria-label="${DIRW[k]}">${k}</button>`:i===4?`<span class="mid">${roseSVG(54)}</span>`:'<span></span>').join('')}</div>`;
  else ops=`<div class="${q.grid?'ops4':'opts'}">${q.opts.map((o,i)=>`<button class="op" data-i="${i}" aria-label="${esc(o.s)}">${o.h}</button>`).join('')}</div>`;
  $('#qz').innerHTML=`<div class="rtop"><button class="back" id="qback">‹ Games</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div>${RND.duel?'':`<span class="pill">★ <b>${RND.stars}</b></span>`}</div>
- ${RND.duel?turnBar():''}<div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(RND.done?'go':'wait',50)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden><button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':RND.duel?'Pass to '+esc(RND.duel.p[(RND.i+1)%2].name):'Next'} ›</button></div></div>`;
+ ${RND.duel?turnBar():''}<div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(RND.done?'go':'wait',50)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden>${q.focus?'<button class="btn big" id="onMapQ">See it on the map</button>':''}<button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':RND.duel?'Pass to '+esc(RND.duel.p[(RND.i+1)%2].name):'Next'} ›</button></div></div>`;
  $('#qback').onclick=()=>{hush();RND.on=false;renderGames()};
  $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(q.say);SOUND=w};
  $('#nextQ').onclick=()=>{hush();RND.i++;if(RND.i>=10)renderSummary();else newQ()};
+ const om=$('#onMapQ');if(om)om.onclick=()=>{hush();showOnMap(q)};
  if(q.multi){$('#pks').onclick=e=>{const b=e.target.closest('.pk');if(!b||RND.done)return;const r=b.dataset.r;q.pick.has(r)?q.pick.delete(r):q.pick.add(r);b.setAttribute('aria-pressed',q.pick.has(r))};
   $('#chk').onclick=()=>{if(RND.done)return;const ok=q.ans.length===q.pick.size&&q.ans.every(r=>q.pick.has(r));document.querySelectorAll('#pks .pk').forEach(b=>{const r=b.dataset.r,a=q.ans.includes(r),p=q.pick.has(r);b.classList.add(a&&p?'ok':p?'no':a?'miss':'x')});$('#chk').hidden=true;finish(ok)}}
  else document.querySelectorAll('#qz .op').forEach(b=>b.onclick=()=>{if(RND.done)return;const o=q.opts[+b.dataset.i];RND.tries++;
@@ -568,7 +642,7 @@ function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.sty
   $('#pickL').onclick=()=>{DR.run=null;renderDrive()};return}
  if(!R.opts)R.opts=nextOptions(P.rb,String(P.d),R.pi,R.i,2,PROG.level===1);
  el.innerHTML=`<div class="cab-h">${badge(P.r,52)}<div><h2>to ${esc(dest(P))}</h2><p>Stop ${R.i+1} of ${n} · oopses ${R.miss}</p></div><button class="ib" id="snd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="quit" aria-label="Stop driving">×</button></div>
- <div class="scene"><div class="car${R.arr?' in':''}" id="car">${trainSVG(P.r)}</div></div>
+ <div class="scene"><div class="car${R.arr?' in':''}" id="car">${trainIMG(P.r)}</div></div>
  <div class="prog" id="prog">${P.st.map((s,k)=>`<i class="${k<R.i?'done':k===R.i?'now done':''}" title="${esc(gname(GOF[s]))}"></i>`).join('')}</div>
  <div class="sign"><small>Now at</small>${esc(gname(GOF[P.st[R.i]]))}</div><p class="qt" style="margin-top:16px">Next stop?</p>
  <div class="opts">${R.opts.map((o,k)=>`<button class="op" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>`;
@@ -581,7 +655,8 @@ function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.sty
   setTimeout(()=>{R.i++;R.opts=null;R.busy=false;R.arr=true;const g=GOF[P.st[R.i]],last=R.i>=n-1,xs=others(g,P.r).filter(x=>x!=='SI').map(sayName);
    say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?` This is the last stop on this train. Everyone please leave the train. Thank you for riding with ${name||'Train Control'}!`:''));
    if(last){yay();if(!calm())confetti();const isNew=!PROG.lines.includes(P.rb);if(isNew)PROG.lines.push(P.rb);const L=dayLog();L.d++;if(isNew)L.c++;markDay();R.sticker=isNew;addStars(5)}renderCab();R.arr=false},1700)})}
-function trainSVG(r){const x=RT[base(r)],c='#'+x[1],t='#'+x[2],lab=base(r)==='SI'?'SIR':x[0];let w='';for(let k=0;k<2;k++){const o=k*150;w+=`<rect x="${o+4}" y="6" width="142" height="52" rx="9" fill="#c7ccd6"/><rect x="${o+4}" y="40" width="142" height="5" fill="${c}"/>`;for(const d of[22,98])w+=`<rect x="${o+d}" y="14" width="20" height="40" rx="2" fill="#8d94a3"/>`;for(const d of[50,70])w+=`<rect x="${o+d}" y="14" width="16" height="14" rx="3" fill="#1b2130"/>`;w+=`<rect x="${o+124}" y="14" width="14" height="14" rx="3" fill="#1b2130"/><rect x="${o+8}" y="14" width="10" height="14" rx="3" fill="#1b2130"/><circle cx="${o+30}" cy="62" r="6" fill="#2a2f3a"/><circle cx="${o+120}" cy="62" r="6" fill="#2a2f3a"/>`}w+=`<rect x="268" y="13" width="24" height="24" rx="7" fill="${c}"/><text x="280" y="31" text-anchor="middle" font-family="TCSans,system-ui,sans-serif" font-weight="900" font-size="${lab.length>1?11:17}" fill="${t}">${esc(lab)}</text><circle cx="294" cy="50" r="3" fill="#ffe9a6"/>`;return `<svg viewBox="0 0 300 70" width="300" height="70" aria-hidden="true">${w}</svg>`}
+// 3D train rendered in Blender (tools/blender_train.py); the route sign is drawn on top so every line can use it.
+function trainIMG(r){const b=base(r);return `<div class="t3d"><img src="img/train.webp" alt="" width="320" height="60" decoding="async"><span class="rsign">${badge(b,18)}</span></div>`}
 
 
 /* ---------- players ---------- */
@@ -629,9 +704,9 @@ function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PR
  $('#qz .lgrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);DR.run=null;renderDrive();show('drivev')}}
 
 /* ---------- tick ---------- */
-function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?`Live · ${c} trains`:`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet()}
+function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?(LIVE.lag>60?`Live · ${c} trains · may be late`:`Live · ${c} trains`):`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet()}
 
 fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{$('#load').textContent='Could not load the timetable. Try reloading the page.';console.error(e)});
 // Test hook: only under browser automation (navigator.webdriver), so the release checks can read game state.
-if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,spotOK,decCode,encCode,me,today});
+if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,spotOK,decCode,encCode,me,today,BUILD,gseq,dest,base,get D(){return D},get PAT(){return PAT},get ST(){return ST},get GROUPS(){return GROUPS},get GOF(){return GOF},get LAND(){return LAND}});
 }
