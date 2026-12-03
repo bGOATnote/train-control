@@ -319,6 +319,7 @@ async function checkAccessibility(browser) {
   outside.length ? fail('security', `contacts ${outside.join(', ')}`) : ok('only talks to its own site and the MTA feed');
   const csp = await s.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
   /script-src 'self'(;|$)/.test(csp || '') ? ok('Content-Security-Policy blocks inline and third-party scripts') : fail('security', 'CSP missing or weak');
+  /noindex/.test((await s.getAttribute('meta[name="robots"]', 'content')) || '') ? ok('search engines are asked not to list the site') : fail('security', 'robots noindex missing');
   s.errors.length ? fail('security', s.errors.join(' | ')) : ok('no policy violations or page errors');
   await s.context().close();
 }
