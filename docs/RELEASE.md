@@ -6,11 +6,15 @@
 - [ ] Driving a line to the end awards its card
 - [ ] Players stay separate; progress survives a reload; a backup restores on a fresh device; bad codes are rejected
 - [ ] WCAG 2.2 AA (axe-core) on every screen
+- [ ] First visit asks for a name and favorite line; spotter missions reward finding the right live train; challenge turns alternate and only count the player's own answers
+- [ ] Rounds end with a ride mission; 9+ first tries offers harder questions; the optional break suggestion appears; the weekly report fills in; save codes keep the weekly log and drop unexpected data
 - [ ] Page contacts only its own site and the MTA feed; Content-Security-Policy in force; no page errors
 
 ## By a grown-up, before giving it to a new kid
 - [ ] On his actual device: add to the Home Screen, open it from the icon, and check the Grown-ups corner shows a green box
 - [ ] Create his player (name and favorite line) and set the level
 - [ ] Play one round and one Drive line with him watching; note anything he gets stuck on or can't read
+- [ ] Play one Challenge round against him and try one spotter mission on the map
+- [ ] Optional: in the Grown-ups corner, set "Suggest a break after" (off by default)
 - [ ] Tap Back up and send it to yourself; keep that message
 - [ ] Turn on "Read questions out loud" if he is still an early reader

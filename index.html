@@ -382,6 +382,42 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
 .stbox{font-weight:400}
 .clk b{font-weight:800;letter-spacing:0}
 .big{font-weight:700}
+
+/* round 3: challenge, spotter and ride missions, parent report */
+.spot{position:absolute;left:84px;right:10px;bottom:14px;max-width:440px;z-index:3;background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:4px 6px 12px 14px;box-shadow:0 8px 24px #0009}
+.spot[hidden]{display:none}
+.sp-h{display:flex;align-items:center;gap:2px}
+.sp-k{flex:1;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.spot .ib{color:var(--ink)}
+.spot p{margin:0 8px 0 0;font-size:17px;line-height:1.4;font-weight:500}
+.spot p b{font-weight:700}
+.spot .bd{vertical-align:middle}
+.spot .sp-f{font-size:15px;color:var(--dim);margin-top:4px}
+.spot .sp-f:empty{display:none}
+.tico{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1b1b1b;font-weight:800;font-size:18px}
+.ot{display:grid;gap:2px}
+.ot small{font-size:15px;color:var(--dim);font-weight:500}
+.turn{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 14px;border-radius:18px;background:var(--pn2);border:2px solid var(--gold)}
+.turn.t1{border-color:#9fb0d8}
+.turn.t1 .tico{background:#9fb0d8}
+.tn2{display:grid;flex:1;min-width:0}
+.tn2 b{font-size:20px;font-weight:700}
+.tn2 small{color:var(--dim);font-size:14px}
+.dsc{font-size:15px;font-weight:600;text-align:right;white-space:nowrap}
+.dsc b{color:var(--gold);font-variant-numeric:tabular-nums}
+.mission{display:flex;align-items:flex-start;gap:12px;text-align:left;margin:14px 0 4px;padding:12px 8px 12px 14px;border-radius:18px;background:var(--pn2);border:1px solid var(--ln)}
+.mission .mi{width:40px;height:40px;flex:none;border-radius:12px;background:var(--gold);color:#1b1b1b;display:grid;place-items:center}
+.mission .mi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mission .mt{flex:1}
+.mission b{font-size:17px}
+.mission p{margin:4px 0 0;font-size:17px;line-height:1.45}
+.mission .ib{color:var(--ink);flex:none}
+.note2{margin:10px 0 0;font-size:18px;font-weight:600;color:var(--gold)}
+.lvl.brk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lvl.brk button{min-height:52px}
+.fl2{margin:16px 0 0;font-weight:600}
+.fl2 small{display:block;font-weight:400;font-size:15px;line-height:1.45;margin-top:2px}
+@media (min-width:700px){.spot{left:90px;bottom:18px}}
 </style>
 </head>
 <body>
@@ -406,6 +442,7 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
   <canvas id="cv" aria-label="Map of every subway line with moving trains"></canvas>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Whole city" style="font-size:15px">All</button></div>
   <div class="hint" id="hint">Tap any train!</div>
+ <div class="spot" id="spot" role="region" aria-label="Spotter mission" hidden></div>
   <button class="compass" id="cmp" aria-label="Compass: north is up"><svg viewBox="-34 -34 68 68" width="64" height="64"><circle r="32" fill="#111a33" stroke="#ffffff66" stroke-width="2"/><path d="M0,-24 L6,0 L0,24 L-6,0Z" fill="#fff"/><path d="M-24,0 L0,-6 L24,0 L0,6Z" fill="#9fb0d8"/><path d="M0,-24 L6,0 L-6,0Z" fill="#ff5a5f"/><g font-family="TCSans,system-ui,sans-serif" font-weight="700" font-size="9" fill="#fff" text-anchor="middle"><text y="-25.5">N</text><text y="31">S</text><text x="28.5" y="3">E</text><text x="-28.5" y="3">W</text></g></svg></button>
  </section>
  <section class="view" id="linev" aria-label="Line view">

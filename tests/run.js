@@ -118,6 +118,102 @@ async function checkPlayersAndSaving(browser) {
   await p.context().close(); await q.context().close();
 }
 
+async function checkFamilyFeatures(browser) {
+  console.log('Welcome, spotter, challenge, ride missions and the parent report');
+  const p = await newPage(browser, { bypassCSP: true });
+  await p.addScriptTag({ content: AXE });
+  const audit = async label => {
+    const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(x => `${x.id} (${x.nodes.length})`));
+    v.length ? fail('a11y', `${label}: ${v.join(', ')}`) : ok(`${label}: no accessibility violations`);
+  };
+  const answerRight = async () => {
+    const i = await p.evaluate(() => TC_TEST.RND.q.opts.findIndex(o => o.ok));
+    await p.click(`#qz .op[data-i="${i}"]`);
+  };
+  const answerAny = async () => {
+    if (await p.$('#chk')) { await p.click('#pks .pk'); await p.click('#chk'); return; }
+    for (let k = 0; k < 9; k++) { const o = await p.$$('#qz .op:not([disabled])'); if (!o.length) break; await o[0].click(); if (!(await p.isHidden('#nextRow'))) break; }
+  };
+
+  // First visit: welcome asks for a name and favorite line.
+  await p.waitForSelector('#pn', { timeout: 3000 }).catch(() => {});
+  /Welcome aboard/.test(await p.textContent('#sheetB').catch(() => '')) ? ok('first visit asks for name and favorite line') : fail('family', 'no welcome on first visit');
+  await audit('welcome');
+  await p.fill('#pn', 'Leo'); await p.click('#pteam button[data-r="Q"]'); await p.click('#psave');
+
+  // Spotter mission on the live map.
+  await p.waitForSelector('#spot:not([hidden])', { timeout: 3000 }).catch(() => {});
+  const mission = await p.evaluate(() => TC_TEST.SP.m);
+  mission ? ok(`spotter mission: find a ${mission.rb} to ${mission.dest}`) : fail('family', 'no spotter mission on the map');
+  await audit('map with spotter mission');
+  const box = await p.locator('#cv').boundingBox();
+  const wrong = await p.evaluate(() => { const cv = document.querySelector('#cv'), r = cv.getBoundingClientRect(); const x = TC_TEST.MAP.pts.find(q => !TC_TEST.spotOK(q[2], TC_TEST.SP.m) && document.elementFromPoint(r.x + q[0], r.y + q[1]) === cv); return x ? [x[0], x[1]] : null; });
+  if (wrong) {
+    await p.mouse.click(box.x + wrong[0], box.y + wrong[1]); await p.waitForTimeout(300);
+    /Keep looking|new mission/.test(await p.textContent('#spot')) ? ok('wrong train gets a gentle "keep looking"') : fail('family', 'no feedback for a wrong train');
+    await p.click('#sheetX');
+  }
+  // Pick a mission train that is not under a button or the mission card (as a child would see it).
+  let right = null;
+  for (let k = 0; k < 6 && !right; k++) {
+    if (k) { await p.click('#spNew'); }
+    await p.click('#spShow'); await p.waitForTimeout(500);
+    right = await p.evaluate(() => { const cv = document.querySelector('#cv'), r = cv.getBoundingClientRect(); const x = TC_TEST.MAP.pts.find(q => TC_TEST.spotOK(q[2], TC_TEST.SP.m) && document.elementFromPoint(r.x + q[0], r.y + q[1]) === cv); return x ? [x[0], x[1]] : null; });
+  }
+  if (right) {
+    const before = await p.evaluate(() => TC_TEST.PROG.stars);
+    await p.mouse.click(box.x + right[0], box.y + right[1]); await p.waitForTimeout(400);
+    const after = await p.evaluate(() => [TC_TEST.PROG.stars, TC_TEST.PROG.spot]);
+    after[1] === 1 && after[0] === before + 2 ? ok('spotting the right train gives 2 stars') : fail('family', `spot result ${JSON.stringify(after)}`);
+    await p.click('#sheetX');
+  } else fail('family', 'mission train not on the map after "show only"');
+
+  // A solo round answered right: ride mission plus an offer of harder questions.
+  await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-g="count"]');
+  for (let q = 0; q < 10; q++) { await answerRight(); await p.click('#nextQ'); }
+  const sum = await p.textContent('#qz');
+  /Ride mission/.test(sum) ? ok('round ends with a ride mission') : fail('family', 'no ride mission on the summary');
+  (await p.$('#lvup')) ? ok('10 of 10 offers harder questions') : fail('family', 'no level-up offer after 10 of 10');
+  await audit('round summary');
+  await p.click('#pickG');
+
+  // Challenge: pass-and-play against a grown-up.
+  const n0 = await p.evaluate(() => Object.values(TC_TEST.PROG.stats).reduce((a, v) => a + v.n, 0));
+  await p.click('#duelB'); await audit('challenge setup');
+  await p.click('#dopp .op[data-o=""]');
+  const t1 = await p.textContent('.turn');
+  await answerAny(); await p.click('#nextQ');
+  const t2 = await p.textContent('.turn');
+  /Leo's turn/.test(t1) && /Grown-up's turn/.test(t2) && /Expert/.test(t2) ? ok('turns alternate; the grown-up gets Expert questions') : fail('family', `turns: "${t1}" then "${t2}"`);
+  await audit('challenge question');
+  for (let q = 1; q < 10; q++) { await answerAny(); await p.click('#nextQ'); }
+  /wins!|tie!/.test(await p.textContent('#qz')) ? ok('challenge ends with a winner or a tie') : fail('family', 'no challenge result');
+  const n1 = await p.evaluate(() => Object.values(TC_TEST.PROG.stats).reduce((a, v) => a + v.n, 0));
+  n1 - n0 === 5 ? ok("only Leo's 5 answers count in his progress") : fail('family', `progress counted ${n1 - n0} challenge answers`);
+  await p.click('#pickG');
+
+  // Break suggestion set by a grown-up.
+  await p.click('#info'); await p.waitForTimeout(300);
+  await p.click('#sheetB .brk button[data-b="2"]');
+  const rep = await p.textContent('#sheetB');
+  /This week: Leo/.test(rep) && /Rounds\s*2/.test(rep) && /Doing well/.test(rep) && /1 train spotted/.test(rep) ? ok('grown-ups corner shows this week: rounds, strengths, trains spotted') : fail('family', 'weekly report missing details');
+  await p.click('#sheetX');
+  await p.click('#qz .gt[data-g="count"]');
+  for (let q = 0; q < 10; q++) { await answerAny(); await p.click('#nextQ'); }
+  /Great place to stop/.test(await p.textContent('#qz')) && /Done for now/.test(await p.textContent('#pickG')) ? ok('after the set number of rounds, the summary suggests a break') : fail('family', 'no break suggestion');
+  await p.click('#pickG');
+
+  // Save codes keep the weekly log and drop anything unexpected.
+  const kept = await p.evaluate(() => TC_TEST.decCode(TC_TEST.encCode(TC_TEST.me())).prog.log[TC_TEST.today()].r);
+  kept === 3 ? ok('backup keeps the weekly log') : fail('family', `backup log rounds ${kept}`);
+  const cleaned = await p.evaluate(() => { const bad = { id: 'x', name: 'Z', prog: { stars: 3, evil: '<img src=x onerror=alert(1)>', stats: { hack: { n: 9 } }, log: { 'nope': { r: 9 }, '2026-01-01': { r: 'x', q: { count: [5, 99] } } } } };
+    const code = 'TC1-' + btoa(JSON.stringify(bad)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); const o = TC_TEST.decCode(code).prog;
+    return !('evil' in o) && !o.stats.hack && !o.log.nope && o.log['2026-01-01'].r === 0 && o.log['2026-01-01'].q.count[1] === 5; });
+  cleaned ? ok('save codes with unexpected data are cleaned') : fail('family', 'save code cleaning failed');
+  p.errors.length ? fail('family', p.errors.join(' | ')) : ok('no page errors');
+  await p.context().close();
+}
+
 async function checkAccessibility(browser) {
   console.log('Accessibility (WCAG 2.2 AA, axe-core) and security policy');
   const p = await newPage(browser, { bypassCSP: true });
@@ -149,7 +245,7 @@ async function checkAccessibility(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
-  for (const check of [checkLive, checkGames, checkPlayersAndSaving, checkAccessibility]) {
+  for (const check of [checkLive, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
     try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n')[0]); }
   }
   await browser.close();

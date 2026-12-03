@@ -15,7 +15,8 @@ Live NYC subway game for a 7-year-old subway expert and his cousins. Static site
 - The page may contact only its own site and `api-endpoint.mta.info`. No CDNs, Google Fonts, analytics, ads, trackers or accounts.
 - Keep the Content-Security-Policy meta tag; `script-src 'self'` means no inline scripts or inline event handlers.
 - Text from data files, the MTA feed or save codes goes through `esc()` before it reaches `innerHTML`.
-- Save codes are untrusted input: decode with `decCode()` and clean with `cleanProg()`.
+- Save codes are untrusted input: decode with `decCode()` and clean with `cleanProg()`. `cleanProg()` keeps only known keys; add new progress fields to `DEFP()` and clean them there.
+- `app.js` runs inside a block, so game state is not global. `window.TC_TEST` exists only when `navigator.webdriver` is true (the release checks); never expose state otherwise.
 - Fonts are self-hosted in `fonts/` (SIL OFL); keep the license files.
 
 ## Kid design rules
