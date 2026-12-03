@@ -204,7 +204,7 @@ function spotTap(T){const m=SP.m;if(!m)return;
 
 /* ---------- sheet ---------- */
 let SH=null;
-function openSheet(o){SH=o;shLast='';$('#sheet').hidden=false;renderSheet()}
+function openSheet(o){SH=o;shLast='';$('#sheet').hidden=false;renderSheet();$('#sheet').scrollTop=0}
 function closeSheet(){SH=null;$('#sheet').hidden=true;if(MAP.sel){MAP.sel=null;MAP.follow=false;dirty=true}document.querySelectorAll('.tn.sel').forEach(e=>e.classList.remove('sel'))}
 $('#sheetX').onclick=closeSheet;
 function findT(id){return trainsNow().find(x=>x.id===id)}
@@ -632,4 +632,6 @@ function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PR
 function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?`Live · ${c} trains`:`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet()}
 
 fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{$('#load').textContent='Could not load the timetable. Try reloading the page.';console.error(e)});
+// Test hook: only under browser automation (navigator.webdriver), so the release checks can read game state.
+if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,spotOK,decCode,encCode,me,today});
 }

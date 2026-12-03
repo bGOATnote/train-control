@@ -12,10 +12,13 @@ A live NYC subway game for a young subway expert. Every train in the system, mov
   - Subway games: Who stops here?, What's next?, Mystery line, End of the line.
   - Learning games built on his subway knowledge: Train clock (time to 5 minutes, a.m./p.m., elapsed time from real arrival and ride times; 2.MD.C.7, 3.MD.A.1), Which way? (compass rose and cardinal and intermediate directions on a real route map), Uptown numbers (comparing 2- and 3-digit numbers; 2.NBT.A.4), Count the stops, and Train graph (bar graphs of trains running right now; 2.MD.D.10, 3.MD.B.3).
   - Stars for first tries, ranks from Rider to Rail Control Chief, gentle retries, every question can be read aloud.
+- **Challenge**: two players pass one phone and take turns (a grown-up gets Expert questions, or pick a cousin's saved player). A point for every first-try answer.
+- **Spotter missions**: the live map asks for a real train ("find an N train going to Coney Island-Stillwell Av"). Tapping the right one earns 2 stars; a wrong one gets "keep looking".
+- **Ride missions**: each round ends with a real-world task for the next subway ride.
 - **Drive**: call out every stop on a line in order, with spoken announcements. Finishing a line wins its foil collector card.
 - **Players**: each nephew picks his name and favorite line and gets his own stars, cards, level and skill history. *My progress* (on the Games screen) shows days played, rounds, best round, first-try accuracy per game and the line cards collected.
 - **Saving**: progress saves on the device automatically. A save code (Grown-ups corner) moves a player to another phone or iPad. On iPhone/iPad, use the Home Screen app so Safari doesn't clear the data.
-- **Grown-ups corner**: read-aloud, sound, calm mode (less motion) and level settings, plus what each game practices.
+- **Grown-ups corner**: a "This week" report (days played, rounds, first-try accuracy, what he does well, one skill to practice together with a specific tip), read-aloud, sound, calm mode, an optional break suggestion after a set number of rounds, and what each game practices.
 
 Design follows the American Academy of Pediatrics' guidance on child-centered digital design: no ads, accounts, purchases or data collection, no countdown timers or "come back" prompts, and rounds that end at a natural stopping point.
 
