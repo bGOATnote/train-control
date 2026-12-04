@@ -1,4 +1,4 @@
-// Train Control release checks. Every check must pass before the site deploys.
+// Rory’s Metro release checks. Every check must pass before the site deploys.
 // Usage: serve the repo root on BASE (default http://localhost:8767), then `node run.js`.
 // Uses recorded MTA feeds in ./fixtures so results don't depend on the live feed.
 const { chromium } = require('playwright');

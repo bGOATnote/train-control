@@ -1,4 +1,4 @@
-# Train Control
+# Rory’s Metro
 
 A live NYC subway game for a young subway expert. Every train in the system, moving on a map, right now.
 
@@ -41,4 +41,4 @@ Data: Metropolitan Transportation Authority, used under the MTA's developer term
 - Which trains stop at each station on weekdays in the daytime, and each station's borough: the MTA Subway Stations dataset on data.ny.gov (`39hk-dx4f`). The weekly refresh downloads it; `tools/mta_stations_snapshot.txt` is the copy used for local builds and for `tools/audit_stations.py`.
 - Land and water: NYC Department of City Planning borough boundaries (clipped to the shoreline), simplified into `land.json`.
 - The Drive screen's train is a 3D model rendered in Blender (`tools/blender_train.py`).
-- Train Control is a free family game. It is not made, licensed or endorsed by the MTA. The MTA treats its route symbols as trademarks that need a license (no fee for free apps).
+- Rory’s Metro is a free family game. It is not made, licensed or endorsed by the MTA. The MTA treats its route symbols as trademarks that need a license (no fee for free apps).

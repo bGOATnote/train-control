@@ -1,4 +1,4 @@
-/* Train Control game. Loaded by index.html; no inline scripts (see Content-Security-Policy). */
+/* Rory’s Metro game. Loaded by index.html; no inline scripts (see Content-Security-Policy). */
 {
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -104,7 +104,7 @@ function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1'
 function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
 
 /* ---------- header ---------- */
-function setName(){$('#whoT').textContent='Train Control';const rk=rankOf(PROG.stars).name,t=me().team;$('#whoS').innerHTML=(t&&RT[t]?badge(t,16)+' ':'')+esc(name||'Tap to pick your player')+' · ★ '+PROG.stars+' · '+esc(rk)}
+function setName(){$('#whoT').textContent='Rory’s Metro';const rk=rankOf(PROG.stars).name,t=me().team;$('#whoS').innerHTML=(t&&RT[t]?badge(t,16)+' ':'')+esc(name||'Tap to pick your player')+' · ★ '+PROG.stars+' · '+esc(rk)}
 $('#who').onclick=()=>openSheet({type:'players',form:name||PL.list.length>1?null:'edit'});
 $('#info').onclick=()=>openSheet({type:'info'});
 
@@ -307,11 +307,11 @@ if(!SH)return;const B={set innerHTML(h){setB(h)}};
   <li>Challenge mode is pass-the-phone on one device. Nothing goes online.</li>
   <li>Spotter missions (on the map) and ride missions (after each round) point him at real trains and real rides.</li></ul>
   <h3>Play together</h3><ul><li>Play Challenge with him. Grown-ups get Expert questions, so he can beat you.</li><li>Try the ride mission at the end of a round on your next trip.</li><li>On a real ride, have him predict the next stop, then check the live map.</li><li>Ask him to explain an answer to you. Teaching it back builds the skill.</li></ul>
-  <h3>Where the facts come from</h3><p class="pcn">Trains, stations and routes come from the MTA's public data: the live train feed, the subway timetable, and the MTA Subway Stations list (which trains stop at each station on weekdays in the daytime). Questions use daytime service. Answers that are only true at night, on weekends or in rush hours are never offered as wrong choices. Train positions can be late or wrong; for a real trip, check the MTA.</p><p class="pcn">Land and water on the map: NYC Department of City Planning borough boundaries (NYC Open Data).</p><p class="note">Train Control is a free family game. It is not made, licensed or endorsed by the MTA.</p></div>`;
+  <h3>Where the facts come from</h3><p class="pcn">Trains, stations and routes come from the MTA's public data: the live train feed, the subway timetable, and the MTA Subway Stations list (which trains stop at each station on weekdays in the daytime). Questions use daytime service. Answers that are only true at night, on weekends or in rush hours are never offered as wrong choices. Train positions can be late or wrong; for a real trip, check the MTA.</p><p class="pcn">Land and water on the map: NYC Department of City Planning borough boundaries (NYC Open Data).</p><p class="note">Rory’s Metro is a free family game. It is not made, licensed or endorsed by the MTA.</p></div>`;
   $('#sheetB').querySelectorAll('.tg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='sound'){SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush()}else{PROG[k]=!PROG[k];saveProg();applyCalm()}b.setAttribute('aria-pressed',k==='sound'?SOUND:!!PROG[k])});
   $('#sheetB').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const p=PL.list.find(x=>x.id===b.dataset.copy);if(!p)return;const c=backupText(p),out=$('#codeOut'),msg=$('#codeMsg');askPersist();
    const ok=t=>{markBackup(p);msg.textContent=t;const row=b.closest('.prow');const bk=row&&row.querySelector('.bk');if(bk)bk.textContent=backupState(p)};
-   if(navigator.share){try{await navigator.share({title:`Train Control save for ${p.name||'player'}`,text:c});ok(`Backed up ${p.name||'the player'}.`);return}catch(e){if(e&&e.name==='AbortError'){msg.textContent='Backup cancelled.';return}}}
+   if(navigator.share){try{await navigator.share({title:`Rory’s Metro save for ${p.name||'player'}`,text:c});ok(`Backed up ${p.name||'the player'}.`);return}catch(e){if(e&&e.name==='AbortError'){msg.textContent='Backup cancelled.';return}}}
    try{await navigator.clipboard.writeText(c);ok(`Copied ${p.name||'the player'}'s backup. Paste it into a text or email to yourself.`)}catch(e){out.value=c;out.hidden=false;out.select();msg.textContent='Copy the text below and send it to yourself.';markBackup(p)}});
   $('#sheetB').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove';return}const id=b.dataset.del;if(PL.list.length<2)return;if(id===PL.active)switchPlayer(PL.list.find(x=>x.id!==id).id);PL.list=PL.list.filter(x=>x.id!==id);store.set('tc-players',PL);setName();openSheet({type:'info'})});
   $('#codeGo').onclick=()=>{const msg=$('#codeMsg');try{const o=loadCode($('#codeIn').value);msg.textContent=`Loaded ${o.name||'player'}: ★ ${o.prog.stars}, ${o.prog.lines.length} cards.`;setTimeout(()=>openSheet({type:'info'}),1200)}catch(e){msg.textContent="That code didn't work. Check that the whole code was pasted."}};
@@ -423,11 +423,11 @@ const isMacSafari=!isIOS&&/Macintosh/.test(UA)&&/Safari/.test(UA)&&!/Chrome|Chro
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 let PERSISTED=null;
 function askPersist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(v=>{PERSISTED=v}).catch(()=>{})}catch(e){}}
-function storageNote(){if(standalone())return['ok',"Saved in the Train Control app on this device. It stays saved even if he doesn't play for weeks."];
+function storageNote(){if(standalone())return['ok',"Saved in the Rory’s Metro app on this device. It stays saved even if he doesn't play for weeks."];
  if(isIOS)return['warn',"He's playing in a browser tab on an iPhone or iPad (Safari and Chrome work the same way here). If the game isn't opened during about a week of browser use, the browser can erase his progress. Add it to the Home Screen and back it up."];
  if(isMacSafari)return['warn',"He's playing in Safari on a Mac. Safari can erase saved data for a site that hasn't been opened during about a week of use. Use Chrome on this computer, or back up after playing."];
  return['ok',PERSISTED?"Saved in this browser, and the browser has agreed to keep it. Clearing browsing data or using private/incognito mode would still erase it.":"Saved in this browser. Chrome rarely erases it on its own; clearing browsing data, private/incognito mode, or a new device would. Keep a backup."]}
-function backupText(p){const pr=p.id===PL.active?PROG:p.prog;return `Train Control save for ${p.name||'player'} (★ ${pr.stars}, ${pr.lines.length} card${pr.lines.length===1?'':'s'}). To load it: open the game, tap the people icon (top right), paste this whole message in the box, tap Load.\n\n${encCode(p)}`}
+function backupText(p){const pr=p.id===PL.active?PROG:p.prog;return `Rory’s Metro save for ${p.name||'player'} (★ ${pr.stars}, ${pr.lines.length} card${pr.lines.length===1?'':'s'}). To load it: open the game, tap the people icon (top right), paste this whole message in the box, tap Load.\n\n${encCode(p)}`}
 function markBackup(p){const pr=p.id===PL.active?PROG:p.prog;p.backup={at:Date.now(),stars:pr.stars,q:Object.values(pr.stats).reduce((a,v)=>a+(v.n||0),0)};store.set('tc-players',PL)}
 function backupState(p){const pr=p.id===PL.active?PROG:p.prog,q=Object.values(pr.stats).reduce((a,v)=>a+(v.n||0),0);if(!p.backup)return q||pr.stars?'Not backed up yet':'Nothing to back up yet';const d=new Date(p.backup.at).toLocaleDateString();return(pr.stars!==p.backup.stars||q!==p.backup.q)?`Backed up ${d} · new progress since then`:`Backed up ${d}`}
 function loadCode(str){const o=decCode(str);const ex=PL.list.find(p=>p.id===o.id);
@@ -660,7 +660,7 @@ function renderCab(){const R=DR.run,P=PAT[R.pi],n=P.st.length,el=$('#dv');el.sty
   if(!o.ok){R.miss++;b.classList.add('no');b.disabled=true;buzz();return}
   R.busy=true;b.classList.add('ok');hush();chime();say('Stand clear of the closing doors, please.');setTimeout(()=>{const c=$('#car');if(c)c.classList.add('go')},450);
   setTimeout(()=>{R.i++;R.opts=null;R.busy=false;R.arr=true;const g=GOF[P.st[R.i]],last=R.i>=n-1,xs=others(g,P.r).filter(x=>x!=='SI').map(sayName);
-   say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?` This is the last stop on this train. Everyone please leave the train. Thank you for riding with ${name||'Train Control'}!`:''));
+   say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?` This is the last stop on this train. Everyone please leave the train. Thank you for riding with ${name||'Rory’s Metro'}!`:''));
    if(last){yay();if(!calm())confetti();const isNew=!PROG.lines.includes(P.rb);if(isNew)PROG.lines.push(P.rb);const L=dayLog();L.d++;if(isNew)L.c++;markDay();R.sticker=isNew;addStars(5)}renderCab();R.arr=false},1700)})}
 // 3D train rendered in Blender (tools/blender_train.py); the route sign is drawn on top so every line can use it.
 function trainIMG(r){const b=base(r);return `<div class="t3d"><img src="img/train.webp" alt="" width="320" height="60" decoding="async"><span class="rsign">${badge(b,18)}</span></div>`}

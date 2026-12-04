@@ -1,6 +1,6 @@
 {
-  "name": "Train Control",
-  "short_name": "Train Control",
+  "name": "Rory’s Metro",
+  "short_name": "Rory’s Metro",
   "description": "Live NYC subway game",
   "start_url": "./",
   "scope": "./",

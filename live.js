@@ -1,4 +1,4 @@
-/* Train Control: small GTFS-realtime reader for the MTA subway feeds.
+/* Rory’s Metro: small GTFS-realtime reader for the MTA subway feeds.
    Decodes the protobuf wire format directly (no library), including the MTA's
    NYCT extensions (train id, assigned flag, track) and Mercury alert type. */
 (function (g) {

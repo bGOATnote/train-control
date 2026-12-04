@@ -1,4 +1,4 @@
-# Train Control
+# Rory’s Metro
 
 Live NYC subway game for a 7-year-old subway expert and his cousins. Static site on GitHub Pages; no server, no build step.
 
