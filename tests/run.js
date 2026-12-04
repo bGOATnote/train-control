@@ -294,6 +294,30 @@ async function checkStudyMap(browser) {
   await p.context().close();
 }
 
+async function checkPause(browser) {
+  console.log('Pause in the middle of a round');
+  const p = await newPage(browser, { bypassCSP: true });
+  await p.addScriptTag({ content: AXE });
+  await p.click('#pcancel').catch(() => {});
+  await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-g="count"]');
+  const i = await p.evaluate(() => TC_TEST.RND.q.opts.findIndex(o => o.ok)); await p.click(`#qz .op[data-i="${i}"]`); await p.click('#nextQ');
+  const q2 = await p.textContent('#qz .qt');
+  await p.click('#qpause');
+  /answered 1 of 10/.test(await p.textContent('#pz')) ? ok('Pause shows how far he got and that stars are saved') : fail('pause', 'pause message missing');
+  const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(x => `${x.id} (${x.nodes.length})`));
+  v.length ? fail('a11y', `pause: ${v.join(', ')}`) : ok('pause menu: no accessibility violations');
+  await p.click('#pzGo');
+  !(await p.$('#pz')) && (await p.textContent('#qz .qt')) === q2 ? ok('Keep playing returns to the same question') : fail('pause', 'question changed after resuming');
+  await p.click('#qpause'); await p.click('#qback');
+  (await p.$('#qz .gt[data-g="clock"]')) && !(await p.evaluate(() => TC_TEST.RND.on)) ? ok('Pick another game ends the round and shows the games') : fail('pause', 'did not return to the games');
+  const st = await p.evaluate(() => TC_TEST.PROG.stars);
+  st >= 1 ? ok('stars earned before pausing are kept') : fail('pause', 'stars lost');
+  await p.click('#qz .gt[data-g="clock"]');
+  (await p.$('#qz .qt')) ? ok('a new game starts right away') : fail('pause', 'new game did not start');
+  p.errors.length ? fail('pause', p.errors.join(' | ')) : ok('no page errors');
+  await p.context().close();
+}
+
 async function checkAccessibility(browser) {
   console.log('Accessibility (WCAG 2.2 AA, axe-core) and security policy');
   const p = await newPage(browser, { bypassCSP: true });
@@ -326,7 +350,7 @@ async function checkAccessibility(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
-  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
+  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
     try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n')[0]); }
   }
   await browser.close();

@@ -547,6 +547,13 @@ function renderGames(){if(RND.on)return RND.i>=10?renderSummary():renderQ();cons
  $('#qz .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();renderGames()};
  $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;if(b.dataset.duel)return renderDuel();startRound(b.dataset.g)};
  $('#myprog').onclick=()=>renderProgress()}
+// Pause: the question stays as it is underneath; stars already earned are saved.
+function pauseRound(){hush();if($('#pz'))return;const DU=RND.duel,n=RND.i+(RND.done?1:0),d=document.createElement('div');d.className='pzbg';d.id='pz';
+ d.innerHTML=`<div class="pzc" role="dialog" aria-modal="true" aria-labelledby="pzT"><h2 id="pzT">Paused</h2><p>${DU?'Challenge paused.':`You've answered ${n} of 10. Your stars are saved.`}</p>
+ <div class="pzb"><button class="btn go big" id="pzGo">Keep playing</button><button class="btn big" id="qback">${DU?'End the challenge':'Pick another game'}</button><button class="btn big" id="pzMap">Watch live trains</button></div></div>`;
+ $('#quizv').appendChild(d);const end=()=>{d.remove();RND.on=false;renderGames()},go=()=>{d.remove();$('#qpause')&&$('#qpause').focus()};
+ $('#pzGo').onclick=go;$('#qback').onclick=end;$('#pzMap').onclick=()=>{end();show('mapv')};
+ d.onclick=e=>{if(e.target===d)go()};d.onkeydown=e=>{if(e.key==='Escape')go()};$('#pzGo').focus();say(DU?'Challenge paused.':'Paused.')}
 function startRound(g){Object.assign(RND,{on:true,game:g,i:0,stars:0,first:0,res:[],counted:false,duel:null,mk:null});newQ()}
 function renderDuel(){const ot=PL.list.filter(p=>p.id!==PL.active),lv=n=>`${stars(n)} ${LEVELS[n-1][1]}`;
  $('#qz').innerHTML=`<div class="rtop"><button class="back" id="dback">‹ Games</button></div>
@@ -565,9 +572,9 @@ function renderQ(){const q=RND.q;let ops;
  if(q.multi)ops=`<div class="grid" id="pks">${[...QR,'S'].map(r=>`<button class="pk" data-r="${r}" aria-pressed="${q.pick.has(r)}" aria-label="${esc(sayName(r==='S'?'GS':r))}">${badge(r==='S'?'GS':r,36)}</button>`).join('')}</div><div class="row"><button class="btn go big" id="chk">Check!</button></div>`;
  else if(q.compass)ops=`<div class="compass-opts${q.compass[0]?' c8':''}">${q.compass.map((k,i)=>k?`<button class="op" data-i="${i}" aria-label="${DIRW[k]}">${k}</button>`:i===4?`<span class="mid">${roseSVG(54)}</span>`:'<span></span>').join('')}</div>`;
  else ops=`<div class="${q.grid?'ops4':'opts'}">${q.opts.map((o,i)=>`<button class="op" data-i="${i}" aria-label="${esc(o.s)}">${o.h}</button>`).join('')}</div>`;
- $('#qz').innerHTML=`<div class="rtop"><button class="back" id="qback">‹ Games</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div>${RND.duel?'':`<span class="pill">★ <b>${RND.stars}</b></span>`}</div>
+ $('#qz').innerHTML=`<div class="rtop"><button class="back pz" id="qpause" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Pause</button><div class="dots">${Array.from({length:10},(_,i)=>`<i class="${i<RND.i?(RND.res[i]?'ok':'tr'):i===RND.i?'cur':''}"></i>`).join('')}</div>${RND.duel?'':`<span class="pill">★ <b>${RND.stars}</b></span>`}</div>
  ${RND.duel?turnBar():''}<div class="card"><button class="say" id="sayq" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(RND.done?'go':'wait',50)}<p class="qt">${esc(q.q)}</p></div><div class="vis">${q.vis||''}</div>${ops}<div class="fb" id="fb" aria-live="polite"></div><div id="ex"></div><div class="row" id="nextRow" hidden>${q.focus?'<button class="btn big" id="onMapQ">See it on the map</button>':''}<button class="btn go big" id="nextQ">${RND.i>=9?'Finish round':RND.duel?'Pass to '+esc(RND.duel.p[(RND.i+1)%2].name):'Next'} ›</button></div></div>`;
- $('#qback').onclick=()=>{hush();RND.on=false;renderGames()};
+ $('#qpause').onclick=()=>pauseRound();
  $('#sayq').onclick=()=>{hush();const w=SOUND;SOUND=true;say(q.say);SOUND=w};
  $('#nextQ').onclick=()=>{hush();RND.i++;if(RND.i>=10)renderSummary();else newQ()};
  const om=$('#onMapQ');if(om)om.onclick=()=>{hush();showOnMap(q)};
