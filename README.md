@@ -17,6 +17,11 @@ A live NYC subway game for a young subway expert. Every train in the system, mov
 - **Ride missions**: each round ends with a real-world task for the next subway ride.
 - **Study map**: the Map tab's "Study map" mode shows every station to scale on the five boroughs, with names. Search a station to see its weekday daytime trains and the next stop each way; tap a line for its full stop list. After any question, "See it on the map" shows the answer there.
 - **Drive**: call out every stop on a line in order, with spoken announcements. Finishing a line wins its foil collector card.
+- **Birthday surprise**: through December 2026 the game opens with a gold 7 on a golden eagle crest for Rory's 7th birthday, and a Gold 7 bonus card (+7 stars) for each player who opens the gift. The crest at the top left replays it.
+- **Train race** (Games): finds two real trains heading the same way to the same station in the next few minutes. He guesses which gets there first, then watches both move toward the finish line, using the live feed. A right guess earns 2 stars. The result says how many stops each train made.
+- **Cab ride** (Games, or "Ride in the cab" on any train): the view out the front window of a real train, with the platform sliding in at each stop, spoken announcements, an original door chime, the next stops and transfers.
+- **Build a line** (Games): tap stations on the real map to draw a new line, name it (one or two letters or numbers) and pick its color. It shows stops, miles, boroughs and the lines it connects with. Up to 6 saved lines per player, kept in save codes.
+- **Dispatcher** (Games, age 9+): run 8 real stations of a line. Send 10 trains and keep them spread out; tap a train to hold it. Passengers pile up when gaps are long and trains bunch when they are short. No timer; 1 to 3 stars for even spacing.
 - **Players**: each nephew picks his name and favorite line and gets his own stars, cards, level and skill history. *My progress* (on the Games screen) shows days played, rounds, best round, first-try accuracy per game and the line cards collected.
 - **Saving**: progress saves on the device automatically. A save code (Grown-ups corner) moves a player to another phone or iPad. On iPhone/iPad, use the Home Screen app so Safari doesn't clear the data.
 - **Grown-ups corner**: a "This week" report (days played, rounds, first-try accuracy, what he does well, one skill to practice together with a specific tip), read-aloud, sound, calm mode, an optional break suggestion after a set number of rounds, and what each game practices.
@@ -25,7 +30,7 @@ Design follows the American Academy of Pediatrics' guidance on child-centered di
 
 ## Checks and release
 
-Every push runs `tests/run.js` in GitHub Actions (live-feed decoding, all 270 game questions, players and backups, WCAG 2.2 AA accessibility, and a privacy check that the page talks only to itself and the MTA). The site deploys only when every check passes. See `docs/RELEASE.md` for the checklist and `CLAUDE.md` for the project rules.
+Every push runs `tests/run.js` in GitHub Actions (live-feed decoding, all 270 game questions, players and backups, the birthday surprise, race, cab ride, line builder and dispatcher, WCAG 2.2 AA accessibility, and a privacy check that the page talks only to itself and the MTA). The site deploys only when every check passes. See `docs/RELEASE.md` for the checklist and `CLAUDE.md` for the project rules.
 
 ## How it works
 

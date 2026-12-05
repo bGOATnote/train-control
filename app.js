@@ -72,7 +72,7 @@ function details(T){if(T.L){const n=nowU(),U=T.L.up;return{live:true,up:U.slice(
  const P=PAT[T.S.p],{t}=active(),j=T.q.j;return{up:P.st.slice(j).map((s,i)=>[s,atStop(T.S,j+i)-t,'']),dest:dest(P)}}
 function alertsFor(r){return LIVE.alerts.filter(a=>a.rs.some(x=>{const y=x==='S'?null:routeOf(x);return y&&base(y)===r}))}
 function markAlerts(){document.querySelectorAll('#mapChips .ch,#lineChips .ch').forEach(c=>c.classList.toggle('al',!!c.dataset.r&&alertsFor(c.dataset.r).length>0));renderAlPill()}
-async function poll(force){if(LIVE.busy||!D||!window.GTFSRT)return;if(!force&&(document.hidden||!(view==='mapv'||view==='linev')))return;LIVE.busy=true;
+async function poll(force){if(LIVE.busy||!D||!window.GTFSRT)return;if(!force&&(document.hidden||!(view==='mapv'||view==='linev'||liveWanted())))return;LIVE.busy=true;
  try{const n=nowU(),keys=Object.keys(FEEDS);
   const res=await Promise.allSettled(keys.map(f=>fetch(MTA+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})));
   res.forEach((r,i)=>{if(r.status!=='fulfilled')return;try{const F=GTFSRT.parseFeed(r.value);if(F.ts&&Math.abs(n-F.ts)<600)LIVE.by[keys[i]]={at:n,ts:F.ts,trips:prep(F)}}catch(e){console.warn(e)}});
@@ -81,6 +81,7 @@ async function poll(force){if(LIVE.busy||!D||!window.GTFSRT)return;if(!force&&(d
   if(n-LIVE.alAt>120){LIVE.alAt=n;try{const r=await fetch(MTA+'camsys%2Fsubway-alerts',{cache:'no-store'});if(r.ok){const F=GTFSRT.parseFeed(await r.arrayBuffer());LIVE.alerts=F.alerts.filter(a=>a.head&&(!a.per.length||a.per.some(([s0,e0])=>s0<=n&&(!e0||e0>=n))));markAlerts()}}catch(e){}}
  }catch(e){}finally{LIVE.busy=false;TC=null;dirty=true;tick()}}
 setInterval(()=>poll(),30000);
+function liveWanted(){return (RACE.on&&!RACE.res&&!RACE.none)||!!CAB.id}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 
 /* ---------- setup ---------- */
@@ -99,6 +100,7 @@ function init(d){
  if(PL.list.length>1)setTimeout(()=>openSheet({type:'players'}),300);
  else if(!name&&!PROG.stars&&!PROG.rounds&&!store.get('tc-welcome',0)){store.set('tc-welcome',1);setTimeout(()=>openSheet({type:'players',form:'edit',welcome:1}),300)}
  setTimeout(newSpot,600);loadLand();
+ if(bdayOn()){mountCrest();if(!PROG.bday||store.get('tc-bday-seen','')!==today())setTimeout(openBday,250)}
 }
 function variants(r,dir){const c=D.can[r]||{};const ids=(c[dir]||c[dir==='0'?'1':'0']||[]).slice().sort((a,b)=>PAT[b].st.length-PAT[a].st.length);const keep=[];for(const pi of ids)if(!keep.some(k=>PAT[pi].st.every(x=>PAT[k].st.includes(x))))keep.push(pi);return keep}
 function others(g,r){const out=[];for(const gi of CXG.get(GROUPS[g].cx))for(const x of GROUPS[gi].rs)if(x!==base(r)&&!out.includes(x))out.push(x);return ORDER.filter(x=>out.includes(x))}
@@ -110,7 +112,7 @@ $('#info').onclick=()=>openSheet({type:'info'});
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-function show(v){view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));closeSheet();if(v==='mapv')dirty=true;if(v==='linev')tickLine(true);if(v==='mapv'||v==='linev')poll()}
+function show(v){if(v!=='mapv'&&BL.on)endBuild();view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));closeSheet();if(v==='mapv')dirty=true;if(v==='linev')tickLine(true);if(v==='mapv'||v==='linev')poll()}
 
 /* ---------- chips ---------- */
 function chip(r,pressed){return `<button class="ch" data-r="${r}" aria-pressed="${pressed}" aria-label="${esc(sayName(r))} ${CAP[r]?esc(CAP[r]):''}">${badge(r,34)}${CAP[r]?'<small>'+CAP[r]+'</small>':''}</button>`}
@@ -139,9 +141,9 @@ function drawMap(){
  const z=MAP.s/MAP.fit,lw=Math.max(2.5,Math.min(8,2.6*Math.sqrt(z))),S=MAP.s,TX=MAP.tx,TY=MAP.ty,F=MAP.filter;
  cx.lineCap='round';cx.lineJoin='round';drawLand(S,TX,TY,z,W,H);
  const order=Object.keys(LINES).sort((a,b)=>(a===F)-(b===F));
- for(const r of order){cx.globalAlpha=F&&F!==r?.16:1;cx.strokeStyle=lc(r);cx.lineWidth=lw;for(const pi of LINES[r]){cx.beginPath();PAT[pi].st.forEach((s,k)=>{const x=wx(ST[s])*S+TX,y=wy(ST[s])*S+TY;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}}
+ for(const r of order){cx.globalAlpha=F?(F===r?1:.16):BL.on?.3:1;cx.strokeStyle=lc(r);cx.lineWidth=lw;for(const pi of LINES[r]){cx.beginPath();PAT[pi].st.forEach((s,k)=>{const x=wx(ST[s])*S+TX,y=wy(ST[s])*S+TY;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}}
  cx.globalAlpha=1;MAP.stp=[];
- if(MAP.study){MAP.pts=[];drawStudy(S,TX,TY,z,W,H,F);return}
+ if(MAP.study||BL.on){MAP.pts=[];if(BL.on)drawBuild(S,TX,TY,lw,false);drawStudy(S,TX,TY,z,W,H,F);if(BL.on)drawBuild(S,TX,TY,lw,true);return}
  if(z>1.5){const seen=new Set(),rr=Math.min(6,1.6+z*.35);cx.lineWidth=1.8;cx.font=`800 ${z>5?14:12}px TCSans,system-ui,sans-serif`;
   ST.forEach((s,i)=>{const x=wx(s)*S+TX,y=wy(s)*S+TY;if(x<-40||y<-20||x>W+40||y>H+20)return;const g=GOF[i];if(F&&!LSET[F].has(i))return;MAP.stp.push([x,y,g]);cx.fillStyle='#111a33';cx.strokeStyle='#fff';cx.beginPath();cx.arc(x,y,rr,0,7);cx.fill();cx.stroke();if(z>3.2&&!seen.has(g)){seen.add(g);cx.fillStyle='#111a33';cx.lineWidth=4;cx.strokeStyle='#111a33';cx.strokeText(s.name,x+rr+5,y+4);cx.fillStyle='#e9edf5';cx.fillText(s.name,x+rr+5,y+4);cx.lineWidth=1.8}})}
  const TT=trainsNow();MAP.pts=[];let sel=null;
@@ -170,7 +172,7 @@ new ResizeObserver(()=>{dirty=true}).observe(cv);
  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
  cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=xy(e);zoomAt(x,y,Math.exp(-e.deltaY*.0018))},{passive:false});
 }
-function tap(x,y){if(MAP.study){let bs=null,bd=24;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}if(bs){MAP.focus={gs:new Set([bs[2]])};openSheet({type:'sg',g:bs[2]})}else{closeSheet();MAP.focus=null}dirty=true;return}
+function tap(x,y){if(BL.on){buildTap(x,y);return}if(MAP.study){let bs=null,bd=24;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}if(bs){MAP.focus={gs:new Set([bs[2]])};openSheet({type:'sg',g:bs[2]})}else{closeSheet();MAP.focus=null}dirty=true;return}
  let best=null,bd=26;for(const p of MAP.pts){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=p}}
  $('#hint').hidden=true;
  if(best){spotTap(best[2]);MAP.sel=best[2].id;openSheet({type:'train',id:best[2].id});dirty=true;return}
@@ -256,7 +258,7 @@ function newSpot(){const TT=trainsNow().filter(T=>T.rb!=='SI'),fav=me().team;let
   if(d&&!(SP.m&&SP.m.rb===T.rb&&SP.m.dest===d)){SP.m={rb:T.rb,dest:d};SP.msg='';renderSpot();return}}
  SP.m=null;renderSpot()}
 const spotSay=()=>`Spotter mission. Find ${art(SP.m.rb)} ${sayName(SP.m.rb)} train going to ${spoken(SP.m.dest)}. Tap it on the map!`;
-function renderSpot(){const el=$('#spot');if(!el)return;const m=SP.m;if(!m||MAP.study){el.hidden=true;return}el.hidden=false;
+function renderSpot(){const el=$('#spot');if(!el)return;const m=SP.m;if(!m||MAP.study||BL.on){el.hidden=true;return}el.hidden=false;
  const h=$('#hint');if(h)h.hidden=true;
  el.innerHTML=`<div class="sp-h"><span class="sp-k">Spotter mission</span><button class="ib" id="spSay" aria-label="Read the mission to me">${SPK_ON}</button><button class="ib" id="spShow" aria-label="Show only ${esc(sayName(m.rb))} trains on the map"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4Z"/></svg></button><button class="ib" id="spNew" aria-label="New mission">↻</button></div><p>Find ${art(m.rb)} ${badge(m.rb,26)} train going to <b>${esc(m.dest)}</b>. Tap it!</p><p class="sp-f" aria-live="polite">${esc(SP.msg)}</p>`;
  $('#spSay').onclick=()=>{hush();const w=SOUND;SOUND=true;say(spotSay());SOUND=w};
@@ -298,7 +300,11 @@ if(!SH)return;const B={set innerHTML(h){setB(h)}};
   <li><b>Uptown numbers</b>: comparing 2- and 3-digit numbers with street numbers (2.NBT.A.4)</li>
   <li><b>Count the stops</b>: counting on, with a picture of the stops at Easy</li>
   <li><b>Train graph</b>: reading a bar graph of trains running right now; most/fewest, how many more, how many in all (2.MD.D.10, 3.MD.B.3)</li>
-  <li><b>Subway games</b> (who stops here, what's next, mystery line, end of the line): reading station names and reasoning about his favorite system. Every question can be read aloud.</li></ul>
+  <li><b>Subway games</b> (who stops here, what's next, mystery line, end of the line): reading station names and reasoning about his favorite system. Every question can be read aloud.</li>
+  <li><b>Train race</b>: predicting with real arrival data, then checking; comparing how many stops each train makes</li>
+  <li><b>Cab ride</b>: following a real train stop by stop, with announcements and transfers</li>
+  <li><b>Build a line</b>: planning a route on a real map; counting stops, reading miles, naming boroughs</li>
+  <li><b>Dispatcher</b> (age 9+): cause and effect; why late trains get later and how holding a train evens the gaps</li></ul>
   <h3>How it's built</h3><ul>
   <li>No ads, purchases, accounts or chat. Progress stays on this device.</li>
   <li>No countdown timers and no "come back" reminders. Games come in rounds of 10, then a natural place to stop.</li>
@@ -326,7 +332,8 @@ if(!SH)return;const B={set innerHTML(h){setB(h)}};
   B.innerHTML=`<div class="sh-h">${badge(T.r,56)}<div><h2>to ${esc(Dt.dest)}</h2><p>${esc(sayName(T.r))}${ex} train · ${Dt.live?'<b class="lv">LIVE</b>':'timetable'} · ${up.length===1?'last stop next':up.length+' stops to go'}</p></div></div>
   <p class="big">${here?`At ${nm} <em>now</em>`:`Next stop: ${nm} <em>${mins(nx[1])}</em>`}${tk}</p>
   ${then.length?`<p class="then">Then ${then.join(' → ')}${up.length>4?' …':''}</p>`:'<p class="then">That is the last stop.</p>'}
-  <div class="row">${view==='mapv'?`<button class="btn go" id="fol">${MAP.follow?'Stop following':'Follow this train'}</button>`:`<button class="btn go" id="onmap">Find on the map</button>`}<button class="btn" id="ride">Whole ${esc(sayName(T.rb))} line</button></div>`;
+  <div class="row">${view==='mapv'?`<button class="btn go" id="fol">${MAP.follow?'Stop following':'Follow this train'}</button>`:`<button class="btn go" id="onmap">Find on the map</button>`}<button class="btn" id="cabB">Ride in the cab</button><button class="btn" id="ride">Whole ${esc(sayName(T.rb))} line</button></div>`;
+  $('#cabB').onclick=()=>openCab(SH.id);
   const f=$('#fol');if(f)f.onclick=()=>{MAP.follow=!MAP.follow;if(MAP.follow&&MAP.s/MAP.fit<3)zoomAt(cv.clientWidth/2,cv.clientHeight/2,3*MAP.fit/MAP.s);dirty=true;renderSheet()};
   const m=$('#onmap');if(m)m.onclick=()=>{const id=SH.id;show('mapv');MAP.filter=null;$('#mapChips').querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r===''));MAP.sel=id;MAP.follow=true;if(MAP.s/MAP.fit<3.5)MAP.s=MAP.fit*3.5;openSheet({type:'train',id});dirty=true};
   $('#ride').onclick=()=>{const rb=LINES[T.rb]?T.rb:LV.r;LV.r=rb;LV.v=Math.max(0,(LINES[rb]||[]).findIndex(pi=>PAT[pi].st.includes(T.next)));const id=SH.id;show('linev');renderLine();LV.sel=id;tickLine(true);openSheet({type:'train',id})};
@@ -376,7 +383,7 @@ function hush(){try{speechSynthesis.cancel()}catch(e){}}
 let AC;
 function tone(notes,type='sine',vol=.28){if(!SOUND)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;for(const[f,d,len]of notes){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(vol,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+len);o.connect(g).connect(AC.destination);o.start(t0+d);o.stop(t0+d+len+.05)}}catch(e){}}
 const chime=()=>tone([[740,0,.55],[587,.33,.7]]),yay=()=>tone([[523,0,.18],[659,.12,.18],[784,.24,.35]],'triangle',.25),buzz=()=>tone([[150,0,.3]],'square',.08);
-function confetti(){const box=$('#cf'),cs=Object.keys(LINES).map(lc);for(let i=0;i<20;i++){const s=document.createElement('span');s.style.left=rnd(100)+'vw';s.style.background=pick(cs);s.style.animationDelay=(Math.random()*.4)+'s';box.appendChild(s);setTimeout(()=>s.remove(),2100)}}
+function confetti(cs){const box=$('#cf');cs=cs||Object.keys(LINES).map(lc);for(let i=0;i<20;i++){const s=document.createElement('span');s.style.left=rnd(100)+'vw';s.style.background=pick(cs);s.style.animationDelay=(Math.random()*.4)+'s';box.appendChild(s);setTimeout(()=>s.remove(),2100)}}
 const listT=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1];
 
 /* ---------- games ---------- */
@@ -396,12 +403,14 @@ function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gn
 /* ---------- progress, stars, ranks ---------- */
 const SKILLS=['who','next','which','end','clock','compass','count','north','graph'];
 const int0=x=>Math.max(0,Math.floor(+x||0));
-const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0});
+const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0,bday:false,race:0,raceok:0,dsp:0,dspb:0,bl:0,ml:[]});
 const newId=()=>'p'+Date.now().toString(36)+rnd(1296).toString(36);
 function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});d.stars=Math.max(0,Math.floor(+d.stars||0));d.lines=Array.isArray(d.lines)?d.lines.filter(x=>typeof x==='string'&&x.length<4):[];d.level=[1,2,3].includes(+d.level)?+d.level:1;d.calm=!!d.calm;d.auto=!!d.auto;
  d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!SKILLS.includes(k)||!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
  d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-366):[];
  d.spot=int0(d.spot);d.brk=[0,2,3,5].includes(+d.brk)?+d.brk:0;
+ d.bday=!!d.bday;d.race=int0(d.race);d.raceok=Math.min(d.race,int0(d.raceok));d.dsp=int0(d.dsp);d.dspb=Math.min(3,int0(d.dspb));d.bl=Math.min(5,int0(d.bl));
+ d.ml=Array.isArray(d.ml)?d.ml.slice(0,6).map(x=>x&&typeof x==='object'&&Array.isArray(x.s)?{n:String(x.n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,2)||'T',c:Math.min(7,int0(x.c)),s:[...new Set(x.s.filter(v=>typeof v==='string'&&/^[A-Z0-9]{1,6}$/.test(v)))].slice(0,60)}:null).filter(x=>x&&x.s.length>=2):[];
  const lg={};if(d.log&&typeof d.log==='object'&&!Array.isArray(d.log))for(const k of Object.keys(d.log).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-40)){const v=d.log[k]&&typeof d.log[k]==='object'?d.log[k]:{},q={};if(v.q&&typeof v.q==='object')for(const g of SKILLS){const a=v.q[g];if(Array.isArray(a)){const n=int0(a[0]);q[g]=[n,Math.min(n,int0(a[1]))]}}lg[k]={r:int0(v.r),q,c:int0(v.c),s:int0(v.s),d:int0(v.d)}}d.log=lg;
  const keep=DEFP();for(const k of Object.keys(d))if(!(k in keep))delete d[k];return d}
 const PL=(()=>{let d=store.get('tc-players',null);if(!d||!Array.isArray(d.list)||!d.list.length){const id=newId();d={active:id,list:[{id,name:store.get('tc-name',''),team:'',prog:store.get('tc-prog',{})}]}}
@@ -532,20 +541,28 @@ const IC={
  count:'<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M5 6v2M12 6v2M19 6v2"/>',
  north:'<path d="M12 21V4M6 10l6-6 6 6"/><path d="M4 21h16"/>',
  graph:'<path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/>',
+ race:'<path d="M3 8h12M3 16h8"/><path d="m12 5 3 3-3 3M8 13l3 3-3 3"/><path d="M20 3v18"/>',
+ cab:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9 6.5 20M14 9l3.5 11M10.2 9h3.6M8.8 13h6.4M7.6 17h8.8"/>',
+ build:'<circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="10" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="m6.6 16.4 3.8-4.6M14 9l3.1-1.9"/>',
+ dsp:'<rect x="8" y="2" width="8" height="14" rx="3"/><circle cx="12" cy="6" r="1.4"/><circle cx="12" cy="11.5" r="1.4"/><path d="M12 16v5M8 21h8"/>',
  duel:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5M10.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/>'};
 const GAMES=[['mix','Surprise me!','Every kind of game','#b933ad','#fff'],['who','Who stops here?','Pick the trains','#da302a','#fff'],['next',"What's next?",'Name the next stop','#008737','#fff'],['which','Mystery line','4 stops, 1 train','#0039a6','#fff'],['end','End of the line','Find the last stop','#c64d13','#fff'],
  ['clock','Train clock','Time and minutes','#d6336c','#fff'],['compass','Which way?','North, south, east, west','#0a8190','#fff'],['count','Count the stops','Counting and minus','#6a4fc2','#fff'],['north','Uptown numbers','Bigger or smaller','#fccc0a','#1b1b1b'],['graph','Train graph','Live train counts','#6cbe45','#1b1b1b']];
+const XG=[['race','Train race','Who gets there first?','#c2185b'],['cab','Cab ride','Ride a live train','#283593'],['build','Build a line','Draw your own','#00695c'],['dsp','Dispatcher','Keep trains spaced · 9+','#1b5e20']];
 const LEVELS=[[1,'Easy','age 7'],[2,'Medium','age 8'],[3,'Expert','age 9+']];
 const stars=n=>'★'.repeat(n);
 
 /* ---------- games screen ---------- */
 const RND={on:false,game:'mix',i:0,stars:0,first:0,q:null,tries:0,done:false,res:[]};
-function renderGames(){if(RND.on)return RND.i>=10?renderSummary():renderQ();const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PROG.stars-rk.at)/(rk.next[0]-rk.at)*100):100;
- const tm=me().team;$('#qz').innerHTML=`<button class="me" id="myprog">${tm&&RT[tm]?badge(tm,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name?name+', ':'')}${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} star${PROG.stars===1?'':'s'}${rk.next?` · ${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div><span class="go2">My progress ›</span></button>
+function renderGames(){if(RND.on)return RND.i>=10?renderSummary():renderQ();RACE.on=false;DSP.on=false;const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PROG.stars-rk.at)/(rk.next[0]-rk.at)*100):100;
+ const tm=me().team,tile=([k,t,s,c,tc],big,data)=>`<button class="gt${big?' big':''}" ${data}="${k}" style="--c:${c};--t:${tc||'#fff'}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${t}<small>${s}</small></span></button>`;
+ $('#qz').innerHTML=`${bdayBanner()}<button class="me" id="myprog">${tm&&RT[tm]?badge(tm,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name?name+', ':'')}${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} star${PROG.stars===1?'':'s'}${rk.next?` · ${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div><span class="go2">My progress ›</span></button>
  <div class="lvl" role="group" aria-label="Level">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
- <div class="tiles">${GAMES.map(([k,t,s,c,tc],i)=>`<button class="gt${i===0?' big':''}" data-g="${k}" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${t}<small>${s}</small></span></button>`+(i===0?`<button class="gt big" data-duel="1" id="duelB" style="--c:#4d5357;--t:#fff"><svg viewBox="0 0 24 24">${IC.duel}</svg><span>Challenge<small>2 players · pass the phone</small></span></button>`:'')).join('')}</div>`;
+ <div class="tiles">${tile(GAMES[0],1,'data-g')}<button class="gt big" data-duel="1" id="duelB" style="--c:#4d5357;--t:#fff"><svg viewBox="0 0 24 24">${IC.duel}</svg><span>Challenge<small>2 players · pass the phone</small></span></button>
+ <p class="tsec">Live games</p>${XG.map(x=>tile(x,0,'data-x')).join('')}<p class="tsec">Quiz games</p>${GAMES.slice(1).map(x=>tile(x,0,'data-g')).join('')}</div>`;
  $('#qz .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();renderGames()};
- $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;if(b.dataset.duel)return renderDuel();startRound(b.dataset.g)};
+ $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;if(b.dataset.duel)return renderDuel();const x=b.dataset.x;if(x)return x==='race'?startRace():x==='cab'?renderCabPick():x==='build'?startBuild():renderDspPick();startRound(b.dataset.g)};
+ const bb=$('#bdBan');if(bb)bb.onclick=openBday;
  $('#myprog').onclick=()=>renderProgress()}
 // Pause: the question stays as it is underneath; stars already earned are saved.
 function pauseRound(){hush();if($('#pz'))return;const DU=RND.duel,n=RND.i+(RND.done?1:0),d=document.createElement('div');d.className='pzbg';d.id='pz';
@@ -639,7 +656,8 @@ function renderDrive(){const el=$('#dv');
  const rs=ORDER.filter(r=>LINES[r]&&r!=='Z');
  const got=rs.filter(r=>PROG.lines.includes(r)).length;let html=`<div class="me">${mascot('happy',52)}<div style="flex:1"><b>Drive a train</b><div class="dim">Pick a line. Call out every stop in order. Finish a line to win its collector card!</div></div></div><p class="sub" style="margin-top:14px">Card collection: <b class="gold">${got} of ${rs.length}</b> lines</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" class="${PROG.lines.includes(r)?'got':''}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', card collected':''}">${badge(r,44)}</button>`).join('')}</div>`;
  if(DR.r){const ps=[...variants(DR.r,'0'),...variants(DR.r,'1')];html+=`<p class="sub" style="margin-top:18px">Which way?</p><div class="dirs">${ps.map(pi=>`<button class="op" data-p="${pi}">${badge(DR.r,34)}<span>${esc(gname(GOF[PAT[pi].st[0]]))} → <b>${esc(dest(PAT[pi]))}</b></span></button>`).join('')}</div>`}
- el.innerHTML=html;
+ html+=PROG.bday?`<p class="sub" style="margin-top:18px">Bonus card</p>${bonusHTML()}`:'';
+ el.innerHTML=html;const bc=$('#bonusC');if(bc)bc.onclick=openBday;
  $('#lg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);renderDrive();const d=$('.dirs');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})};
  el.querySelectorAll('.dirs .op').forEach(b=>b.onclick=()=>startRun(+b.dataset.p))}
 function startRun(pi){DR.run={pi,i:0,miss:0,t0:Date.now(),busy:false};hush();chime();const P=PAT[pi];say(`This is ${spoken(gname(GOF[P.st[0]]))}. This is ${art(P.r)} ${sayName(P.r)} train to ${spoken(dest(P))}.`);renderCab()}
@@ -703,17 +721,291 @@ function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PR
   return `<div class="sk"><span class="ic" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><span class="nm2"><b>${ti}</b><small>${S?`${S.n} answered · ${h}% first try`:'Not played yet'}</small><span class="bar"><i style="width:${h||0}%;background:${c}"></i></span></span></div>`}).join('');
  $('#qz').innerHTML=`<div class="rtop"><button class="back" id="pback">‹ Games</button></div>
  <div class="me" style="margin-top:12px">${t&&RT[t]?badge(t,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name||'Player')} · ${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} · ${rk.next?`${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:'Top rank!'}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>
- <div class="score" style="margin-top:12px"><span class="pill">Days played <b>${PROG.days.length}</b></span><span class="pill">Rounds <b>${PROG.rounds}</b></span><span class="pill">Best round <b>${PROG.best}/10</b></span><span class="pill">Cards <b>${PROG.lines.length}/${rs.length}</b></span><span class="pill">Trains spotted <b>${PROG.spot}</b></span></div>
+ <div class="score" style="margin-top:12px"><span class="pill">Days played <b>${PROG.days.length}</b></span><span class="pill">Rounds <b>${PROG.rounds}</b></span><span class="pill">Best round <b>${PROG.best}/10</b></span><span class="pill">Cards <b>${PROG.lines.length}/${rs.length}</b></span><span class="pill">Trains spotted <b>${PROG.spot}</b></span><span class="pill">Races called <b>${PROG.raceok}/${PROG.race}</b></span><span class="pill">Dispatcher best <b>${PROG.dspb?'★'.repeat(PROG.dspb):'–'}</b></span></div>
  <h3 class="sec">Skills</h3><div class="skills">${rows}</div>
  <h3 class="sec">Line cards</h3><div class="lgrid">${rs.map(r=>`<button class="${PROG.lines.includes(r)?'got':'nocard'}" data-r="${r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', collected':', not yet'}">${badge(r,40)}</button>`).join('')}</div>
- <p class="cap" style="margin-top:10px;text-align:left">Drive a line to its last stop to win its card. Tap a line to drive it.</p>`;
+ <p class="cap" style="margin-top:10px;text-align:left">Drive a line to its last stop to win its card. Tap a line to drive it.</p>${PROG.bday?`<h3 class="sec">Bonus cards</h3>${bonusHTML()}`:''}
+ <h3 class="sec">My lines</h3><div id="myls">${myLinesHTML()}</div>`;
+ const bc=$('#bonusC');if(bc)bc.onclick=openBday;
+ $('#myls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ed!=null)return startBuild(+b.dataset.ed);const i=+b.dataset.rm;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove';return}PROG.ml.splice(i,1);if(BL.edit===i){BL.edit=-1;BL.s=[]}else if(BL.edit>i)BL.edit--;saveProg();$('#myls').innerHTML=myLinesHTML()};
  $('#pback').onclick=()=>renderGames();
  $('#qz .lgrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);DR.run=null;renderDrive();show('drivev')}}
 
+/* ---------- round 5: birthday surprise, train race, cab ride, line builder, dispatcher ---------- */
+const nStops=n=>`${n} stop${n===1?'':'s'}`;
+const doorChime=()=>tone([[988,0,.16],[1319,.13,.16],[1760,.26,.5]],'sine',.2);
+
+/* birthday: shows on launch through the end of the birthday month; the gold crest replays it any time */
+const BDAY_END='2026-12-31';
+const bdayOn=()=>today()<=BDAY_END;
+function eagleCrest(sz,small){
+ const f=(px,py,ang,L,w)=>{const a=ang*Math.PI/180,c=Math.cos(a),s=Math.sin(a),P=(x,y)=>(px+x*c-y*s).toFixed(1)+','+(py+x*s+y*c).toFixed(1);
+  return `M${P(0,-w)}C${P(L*.42,-w*1.3)} ${P(L*.82,-w*.95)} ${P(L,0)}C${P(L*.82,w*.95)} ${P(L*.42,w*1.3)} ${P(0,w)}Z`};
+ const wing=(px,m)=>{let o='';const A=[-188,-174,-160,-146,-132,-118,-104],Ls=[50,62,72,80,84,82,74];
+  for(let i=0;i<A.length;i++)o+=`<path d="${f(px,98,m?180-A[i]:A[i],Ls[i],7.5)}" fill="url(#tcGold)"/>`;
+  const B=[-176,-156,-136,-116],Bl=[40,48,50,46];for(let i=0;i<B.length;i++)o+=`<path d="${f(px,98,m?180-B[i]:B[i],Bl[i],10)}" fill="url(#tcGoldL)"/>`;return o};
+ let tail='';[[62,34],[76,40],[90,44],[104,40],[118,34]].forEach(([a,l])=>tail+=`<path d="${f(100,146,a,l,7)}" fill="url(#tcGold)"/>`);
+ return `<svg class="crest" viewBox="0 0 200 200" width="${sz}" height="${sz}" aria-hidden="true" focusable="false"><g stroke="#5c3a00" stroke-width="1.6" stroke-linejoin="round">${tail}${wing(84,0)}${wing(116,1)}
+ <path d="M100 18l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1-7.2-3.8-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2Z" fill="url(#tcGold)"/>
+ <path d="M111 84C112 70 112 52 104 43C97 36 87 37 81 43L71 46C67 48 67 53 70 56C72 54 75 53 79 53C83 57 87 59 90 62C91 70 91 77 89 84Z" fill="url(#tcGold)"/>
+ <path d="M81 43L71 46C67 48 67 53 70 56C72 54 75 53 79 53Z" fill="#fff3c4"/>
+ <path d="M104 44C109 41 115 41 120 44C115 45 112 47 110 50C114 49 118 50 121 53C116 53 112 55 109 58Z" fill="url(#tcGoldL)"/>
+ <path d="M86 47.5L93 46.5" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+ <path d="M73 80H127V112C127 135 115 149 100 157C85 149 73 135 73 112Z" fill="url(#tcBg)" stroke="url(#tcGold)" stroke-width="5"/>
+ <path d="M73 80H127V112C127 135 115 149 100 157C85 149 73 135 73 112Z" fill="url(#tcHolo)" stroke="none"/></g>
+ <text x="101" y="141" text-anchor="middle" font-family="TCDisplay,TCSans,system-ui,sans-serif" font-style="italic" font-weight="800" font-size="66" fill="url(#tcGold)" stroke="#3d2700" stroke-width="2.4" paint-order="stroke">7</text>
+ ${small?'':`<g stroke="#5c3a00" stroke-width="1.6" stroke-linejoin="round"><path d="M34 164H62V188H34L42 176Z M166 164H138V188H166L158 176Z" fill="#c8901a"/><path d="M48 160H152V182H48Z" fill="url(#tcGold)"/></g><text x="100" y="177" text-anchor="middle" font-family="TCSans,system-ui,sans-serif" font-weight="800" font-size="15" letter-spacing="4" fill="#3a2500">RORY</text>`}</svg>`}
+const goldCard=mini=>`<div class="tcard gold${mini?' mini':''}"><div class="tc-top"><span>BONUS CARD</span><b>★★★</b></div>${eagleCrest(mini?72:104,true)}<strong>Gold 7</strong><small>Rory’s 7th birthday<br>2026</small></div>`;
+function openBday(){const el=$('#bday'),got=!!PROG.bday;
+ el.innerHTML=`<div class="bd-in"><button class="ib bdx" id="bdX" aria-label="Close">×</button>
+ <div class="bd-crest">${eagleCrest(230)}<i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i></div>
+ <h2 id="bdT">Happy 7th Birthday, Rory!</h2>
+ <p>Seven years old and already a subway expert.${got?'':` There’s a gold card waiting${name?' for '+esc(name):''}.`}</p>
+ <div id="bdGift">${got?goldCard():''}</div>
+ <div class="row" style="justify-content:center"><button class="btn go big" id="bdGo">${got?'Let’s ride!':'Open your gift'}</button></div></div>`;
+ el.hidden=false;store.set('tc-bday-seen',today());
+ $('#bdX').onclick=closeBday;el.onkeydown=e=>{if(e.key==='Escape')closeBday()};
+ $('#bdGo').onclick=()=>{if(PROG.bday)return closeBday();PROG.bday=true;addStars(7);
+  $('#bdGift').innerHTML=goldCard()+'<p class="big2"><b class="gold">+7 ★</b></p>';$('#bdGo').textContent='Let’s ride!';yay();if(!calm())confetti(GOLDS);hush();say('You got the Gold 7 card and 7 stars. Happy birthday, Rory!');if(!DR.run)renderDrive()};
+ if(!calm())confetti(GOLDS);hush();say('Happy seventh birthday, Rory!');$('#bdGo').focus()}
+const GOLDS=['#ffcf3a','#ffe485','#e0a21c','#fff6c8','#b07400'];
+function closeBday(){$('#bday').hidden=true;hush();if($('#bdBan'))renderGames()}
+function mountCrest(){const c=$('.masc-h');if(!c||c.id==='crest')return;const b=document.createElement('button');b.className='masc-h bdc';b.id='crest';b.setAttribute('aria-label','Birthday surprise');b.innerHTML=eagleCrest(44,true);c.replaceWith(b);b.onclick=openBday}
+const bdayBanner=()=>bdayOn()?`<button class="bdban" id="bdBan">${eagleCrest(56,true)}<span><b>Happy 7th birthday, Rory!</b><small>${PROG.bday?'See your Gold 7 card':'Open your birthday gift'}</small></span></button>`:'';
+const bonusHTML=()=>PROG.bday?`<button class="bonus" id="bonusC">${goldCard(true)}<span><b>Bonus card</b>Gold 7, from Rory’s 7th birthday. Tap to see the surprise again.</span></button>`:'';
+
+/* train race: two real trains heading to the same station; guess which gets there first */
+const RACE={on:false,L:[]};
+function findRace(maxEta,strict){const by=new Map(),fav=me().team;
+ for(const T of trainsNow()){if(['SI','GS','FS','H'].includes(T.rb))continue;let Dt;try{Dt=details(T)}catch(e){continue}
+  const up=Dt.up;for(let i=0;i<up.length;i++){const eta=up[i][1];if(eta>maxEta)break;if(eta<90)continue;const g=GOF[up[i][0]];let a=by.get(g);if(!a)by.set(g,a=[]);a.push({id:T.id,r:T.r,rb:T.rb,d:T.d,eta,i,dest:Dt.dest,live:!!Dt.live})}}
+ let best=null,bs=-1e9;
+ for(const[g,a]of by){if(a.length<2)continue;for(let x=0;x<a.length;x++)for(let y=x+1;y<a.length;y++){const A=a[x],B=a[y];
+  if(A.id===B.id||A.d!==B.d||A.r===B.r||A.live!==B.live)continue;if(strict&&(Math.min(A.i,B.i)<1||A.i+B.i<3))continue;const df=Math.abs(A.eta-B.eta);if(df<30)continue;
+  let s=Math.random()*3+(A.rb!==B.rb?3:0)+((A.i-B.i)*(A.eta-B.eta)<0?5:0)+(fav&&(A.rb===fav||B.rb===fav)?2:0)-Math.max(A.eta,B.eta)/120-(df>240?2:0);
+  if(s>bs){bs=s;best={g,A,B}}}}
+ return best}
+function startRace(){hush();const R=findRace(420,1)||findRace(720,1)||findRace(720);Object.assign(RACE,{on:true,pick:null,res:null,none:!R,g:R?R.g:null,L:[]});
+ if(R){const two=[R.A,R.B];if(Math.random()<.5)two.reverse();
+  RACE.L=two.map(o=>{let up=[];try{up=details(findT(o.id)).up}catch(e){}const k=up.findIndex(u=>GOF[u[0]]===R.g);
+   return{...o,e0:o.eta,eta:o.eta,prog:0,at:null,left:o.i,stops:up.slice(0,Math.max(0,k)).map(u=>Math.max(.03,Math.min(.95,u[1]/o.eta))),last:k===up.length-1,lost:false}})}
+ renderRace();if(R&&PROG.auto)setTimeout(()=>{hush();say(raceSay())},250)}
+const raceSay=()=>`Which train gets to ${spoken(gname(RACE.g))} first? `+RACE.L.map(L=>`The ${sayName(L.r)} train to ${spoken(L.dest)}, with ${nStops(L.i)} on the way.`).join(' Or, ');
+function laneHTML(L,k){const R=RACE,x=RT[L.rb],won=R.res&&R.res.w===L,picked=R.pick===k,lock=R.pick!=null||!!R.res;
+ return `<button class="lane${picked?' pk2':''}${won?' won':''}" data-k="${k}" aria-pressed="${picked}"${lock?' aria-disabled="true"':''} style="--lc:${lc(L.rb)}" aria-label="${esc(sayName(L.r))} train to ${esc(L.dest)}, ${nStops(L.i)} on the way">
+ <span class="ln-h">${badge(L.r,40)}<span class="ln-t"><b>to ${esc(L.dest)}</b><small>${nStops(L.i)} on the way</small></span>${won?'<span class="wtag">Winner!</span>':picked?'<span class="ytag">Your pick</span>':''}</span>
+ <span class="rtrk"><span class="rline"></span>${L.stops.map(v=>`<i class="rs${L.prog>=v?' past':''}" style="left:${(v*100).toFixed(1)}%"></i>`).join('')}<span class="rflag"></span><span class="rtn" style="left:${(L.prog*100).toFixed(1)}%"><span class="cv" style="--c:#${x[1]};--t:#${x[2]}">${esc(x[0])}</span></span></span>
+ <span class="rleft">${L.at?'Arrived!':L.left>0?nStops(L.left)+' to go before the finish':'Next stop: the finish'}</span></button>`}
+function renderRace(){const R=RACE;let body;
+ if(R.none)body=`<div class="card"><div class="qhead">${signalSVG('wait',50)}<p class="qt">No race right now.</p></div><p class="pcn">A race needs two trains heading to the same station in the next few minutes. Try again in a minute.</p><div class="row"><button class="btn go big" id="rAgain">Look again</button></div></div>`;
+ else{const q=R.res?(R.res.lost?'This race is off.':'Race over!'):R.pick==null?'Which train gets to the finish first? Tap one!':'Watch the race!';
+  body=`<div class="card race" id="race"><button class="say" id="raceSay" aria-label="Read it to me">${SPK_ON}</button><div class="qhead">${signalSVG(R.res?'go':'wait',50)}<p class="qt">${q}</p></div>
+  ${sign(gname(R.g),'Finish line')}<div class="lanes" id="lanes">${R.L.map(laneHTML).join('')}</div>
+  <div class="fb${R.res&&R.res.right?' ok':''}" id="rfb" aria-live="polite">${R.res?esc(R.res.msg):''}</div><div id="rex">${R.res&&R.res.why?`<p class="expl">${esc(R.res.why)}</p>`:''}</div>
+  <div class="row"${R.res?'':' hidden'}><button class="btn go big" id="rAgain">Race again</button><button class="btn big" id="rPick">Pick a game</button></div></div>
+  <p class="note">${R.L.some(L=>L.live)?`From the live train feed${LIVE.lag>60?', which is running behind, so trains may be late':''}.`:'From the timetable (live feed not reachable).'} Real trains can be early or late.</p>`}
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="rBack">‹ Games</button><span class="dots"></span><span class="pill">★ <b>${PROG.stars}</b></span></div>${body}`;
+ $('#rBack').onclick=()=>{hush();RACE.on=false;renderGames()};
+ const a=$('#rAgain');if(a)a.onclick=startRace;const pg=$('#rPick');if(pg)pg.onclick=()=>{RACE.on=false;renderGames()};
+ const sy=$('#raceSay');if(sy)sy.onclick=()=>{hush();const w=SOUND;SOUND=true;say(R.res?R.res.msg+' '+(R.res.why||''):raceSay());SOUND=w};
+ const ln=$('#lanes');if(ln)ln.onclick=e=>{const b=e.target.closest('.lane');if(!b||R.pick!=null||R.res)return;R.pick=+b.dataset.k;const L=R.L[R.pick];renderRace();hush();say(`You picked the ${sayName(L.r)} train. Let's watch!`)}}
+function tickRace(){const R=RACE;if(!R.on||R.none||R.res)return;const n=nowU();
+ for(const L of R.L){if(L.at||L.lost)continue;const T=findT(L.id);
+  if(!T){if(L.last||L.left<=1)L.at=n;else L.lost=true;continue}
+  let Dt;try{Dt=details(T)}catch(e){continue}const k=Dt.up.findIndex(u=>GOF[u[0]]===R.g);
+  if(k<0){if(L.left<=1||L.eta<=120)L.at=n;else L.lost=true;continue}
+  const eta=Dt.up[k][1];L.left=k;L.eta=eta;if(k===0&&eta<=15){L.at=n;L.prog=1;continue}
+  L.prog=Math.max(L.prog,Math.min(.97,1-eta/L.e0))}
+ const done=R.L.filter(L=>L.at);
+ if(done.length){const w=done.length===2&&done[0].at===done[1].at?(done[0].eta<=done[1].eta?done[0]:done[1]):done.sort((a,b)=>a.at-b.at)[0];w.prog=1;finishRace(w);return}
+ if(R.L.some(L=>L.lost)){R.res={lost:true,msg:'One train changed its trip, so this race is off. Let’s find a new one!'};if(view==='quizv'&&$('#race'))renderRace();return}
+ if(view==='quizv'&&$('#lanes'))R.L.forEach((L,k)=>{const b=$(`#lanes .lane[data-k="${k}"]`);if(!b)return;b.querySelector('.rtn').style.left=(L.prog*100).toFixed(1)+'%';
+  b.querySelectorAll('.rs').forEach((el,j)=>el.classList.toggle('past',L.prog>=L.stops[j]));b.querySelector('.rleft').textContent=L.left>0?nStops(L.left)+' to go before the finish':'Next stop: the finish'})}
+function finishRace(w){const R=RACE,lo=R.L.find(L=>L!==w),fin=gname(R.g),right=R.pick!=null&&R.L[R.pick]===w;
+ PROG.race++;if(right)PROG.raceok++;
+ const why=`On the way, the ${sayName(w.r)} made ${nStops(w.i)} and the ${sayName(lo.r)} made ${nStops(lo.i)}.`+(w.i<lo.i?' Fewer stops can mean a faster trip.':'');
+ R.res={w,right,why,msg:`The ${sayName(w.r)} train got to ${fin} first!`+(right?' You called it! +2 ★':R.pick!=null?' Good guess. Try the next race!':'')};
+ if(right){addStars(2);yay();if(!calm())confetti()}else{saveProg();chime()}
+ if(view==='quizv'&&$('#race'))renderRace();if(view==='quizv'){hush();say(R.res.msg+' '+why)}else toast(`Race: the ${sayName(w.r)} won!`)}
+
+/* cab ride: the view out the front window of a real train, with announcements */
+const CAB={id:null,raf:0,off:0,spd:0,st:'',lt:0,info:'',it:0,end:false};
+function cabUp(T){const Dt=details(T);let up=Dt.up;if(T.prev===T.next&&up.length&&up[0][0]===T.prev)up=up.slice(1);return{Dt,up}}
+function openCab(id){const T=findT(id);if(!T)return;closeSheet();Object.assign(CAB,{id,st:'',end:false,off:0,spd:0,lt:0,info:'',it:0});
+ const{Dt,up}=cabUp(T),el=$('#cabv');CAB.rb=T.rb;el.style.setProperty('--lc',lc(T.rb));
+ el.innerHTML=`<div class="cab-top">${badge(T.r,44)}<div class="ct"><h2 id="cabT">to ${esc(Dt.dest)}</h2><p id="cabS"></p></div><button class="ib" id="cabSnd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="cabX" aria-label="Leave the cab">×</button></div>
+ <div class="cab-win"><canvas id="cabcv" role="img" aria-label="The view out the front window of the train"></canvas></div><div class="cab-info" id="cabI" aria-live="polite"></div>`;
+ el.hidden=false;$('#cabX').onclick=closeCab;el.onkeydown=e=>{if(e.key==='Escape')closeCab()};
+ $('#cabSnd').onclick=()=>{SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush();const b=$('#cabSnd');b.innerHTML=SOUND?SPK_ON:SPK_OFF;b.setAttribute('aria-label','Sound '+(SOUND?'off':'on'))};
+ hush();doorChime();const at=T.prev===T.next;say(`${at?`This is ${spoken(gname(GOF[T.prev]))}. `:''}This is ${art(T.r)} ${sayName(T.r)} train to ${spoken(Dt.dest)}.`+(up[0]?` The next stop is ${spoken(gname(GOF[up[0][0]]))}.`:''));
+ $('#cabX').focus();poll(true);cancelAnimationFrame(CAB.raf);CAB.raf=requestAnimationFrame(cabLoop)}
+function closeCab(){CAB.id=null;cancelAnimationFrame(CAB.raf);$('#cabv').hidden=true;$('#cabv').innerHTML='';hush()}
+function cabLoop(ts){if(!CAB.id)return;CAB.raf=requestAnimationFrame(cabLoop);const dt=CAB.lt?Math.min(.1,(ts-CAB.lt)/1000):0;CAB.lt=ts;if(CAB.end)return;
+ const T=findT(CAB.id);if(!T)return cabEnd();
+ const at=T.prev===T.next,key=(at?'at:'+T.prev:'mv:'+T.next),was=CAB.st;
+ if(key!==was){CAB.st=key;if(was){const{up}=cabUp(T),nx=up[0]?spoken(gname(GOF[up[0][0]])):'';
+   if(at){const g=GOF[T.prev],xs=others(g,T.r).filter(x=>x!=='SI').map(sayName),last=!up.length;doorChime();hush();say(`This is ${spoken(gname(g))}.`+(xs.length?` Transfer is available to the ${listT([...new Set(xs)])} train${xs.length>1?'s':''}.`:'')+(last?' This is the last stop on this train. Everyone please leave the train.':''))}
+   else if(was.startsWith('at:')){doorChime();hush();say(`Stand clear of the closing doors, please.${nx?' The next stop is '+nx+'.':''}`)}
+   else{const pg=+was.slice(3);hush();say(`This is ${spoken(gname(GOF[pg]))}.${nx?' The next stop is '+nx+'.':''}`)}}
+  cabInfo(T,ts)}
+ else if(ts-CAB.it>1500)cabInfo(T,ts);
+ const tgt=at?0:(T.f>.78?Math.max(.12,(1-T.f)*4.5):1);CAB.spd+=(tgt-CAB.spd)*Math.min(1,dt*1.6);if(!calm())CAB.off+=CAB.spd*dt*16;
+ drawCab(T,at)}
+function cabInfo(T,ts){CAB.it=ts||0;const{Dt,up}=cabUp(T),at=T.prev===T.next,g=at?GOF[T.prev]:GOF[T.next],nx=at?null:up[0],xs=others(g,T.r);
+ const tk=nx&&nx[2]?` · track ${esc(nx[2])}`:'',list=up.slice(at?0:1,at?6:7);
+ const h=`<div class="sign"><small>${at?'Now at':'Next stop'}</small>${esc(gname(g))}</div>
+ <p class="cab-m">${at?(up.length?'Doors open':'Last stop. Everyone off!'):`Arrives <em>${mins(nx?nx[1]:0)==='now'?'now':'in '+mins(nx[1])}</em>`}${tk}</p>
+ ${xs.length?`<p class="cab-x">Transfer: ${xs.map(r=>badge(r,24)).join('')}</p>`:''}
+ ${list.length?`<ol class="cab-up" aria-label="Coming up">${list.map(u=>`<li><i></i><span>${esc(gname(GOF[u[0]]))}</span><b>${mins(u[1])}</b></li>`).join('')}</ol>`:''}`;
+ if(h!==CAB.info){CAB.info=h;$('#cabI').innerHTML=h}
+ const s=$('#cabS');if(s)s.textContent=`${Dt.live?'Live':'Timetable'}${Dt.live&&LIVE.lag>60?' · may be late':''} · ${up.length?nStops(up.length)+' to go':'last stop'}`}
+function cabEnd(){CAB.end=true;hush();say('This train finished its trip. Everyone off!');
+ $('#cabI').innerHTML=`<div class="cab-end"><h2>This train finished its trip</h2><p>Everyone off! Pick another train to ride.</p><div class="row"><button class="btn go big" id="cabMore">Ride another train</button><button class="btn big" id="cabClose">Close</button></div></div>`;
+ $('#cabMore').onclick=()=>{const r=CAB.rb;closeCab();show('quizv');renderCabPick(r)};$('#cabClose').onclick=closeCab}
+function drawCab(T,at){const c=$('#cabcv');if(!c)return;CAB.rb=T.rb;const W=c.clientWidth,H=c.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!H)return;
+ if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+ const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);const vx=W/2,vy=H*.44,F=Math.min(W*.5,H*.62),Z0=.7;
+ const P=(X,Y,Z)=>[vx+X*F/Z,vy+Y*F/Z];
+ const poly=(pts,fill)=>{x.beginPath();pts.forEach((p,i)=>{const[a,b]=P(...p);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.fillStyle=fill;x.fill()};
+ const FL=1.6,CE=-2.3,WL=-2.6,FAR=70;
+ x.fillStyle='#020306';x.fillRect(0,0,W,H);
+ // platform: alongside when stopped; slides in from far away as the train slows for the next stop
+ let pz=null;if(at)pz=Z0;else if(T.f>.62)pz=Z0+Math.pow((1-T.f)/.38,1.6)*55;
+ const PE=1.85,PB=7.5,PT=.45,pEnd=pz==null?null:pz+80;
+ // ceiling, left wall, floor
+ poly([[WL,CE,Z0],[-WL,CE,Z0],[-WL,CE,FAR],[WL,CE,FAR]],'#151821');
+ poly([[WL,CE,Z0],[WL,FL,Z0],[WL,FL,FAR],[WL,CE,FAR]],'#22252d');
+ poly([[WL,FL,Z0],[2.6,FL,Z0],[2.6,FL,FAR],[WL,FL,FAR]],'#17181c');
+ // right wall before the platform (or all the way when there is none)
+ const rw=pz==null?FAR:Math.max(Z0,pz);if(rw>Z0)poly([[2.6,CE,Z0],[2.6,FL,Z0],[2.6,FL,rw],[2.6,CE,rw]],'#1d2028');
+ if(pz!=null){const a=Math.max(Z0,pz),b=Math.min(FAR,pEnd);
+  poly([[2.6,CE,a],[PB,CE,a],[PB,CE,b],[2.6,CE,b]],'#3a3d44');
+  poly([[PB,CE,a],[PB,PT,a],[PB,PT,b],[PB,CE,b]],'#d9d2bd');
+  poly([[PB,-1.25,a],[PB,-.85,a],[PB,-.85,b],[PB,-1.25,b]],lc(T.rb));
+  poly([[PE,PT,a],[PB,PT,a],[PB,PT,b],[PE,PT,b]],'#7d8087');
+  poly([[PE,PT,a],[PE+.38,PT,a],[PE+.38,PT,b],[PE,PT,b]],'#f2c200');
+  poly([[PE,PT,a],[PE,FL,a],[PE,FL,b],[PE,PT,b]],'#2b2d33');
+  for(let z=a+3;z<b;z+=6){poly([[3.3,PT,z],[3.55,PT,z],[3.55,CE,z],[3.3,CE,z]],'#2f4f8c');poly([[4.4,CE+.05,z-1.4],[5.2,CE+.05,z-1.4],[5.2,CE+.05,z+1.4],[4.4,CE+.05,z+1.4]],'#fffbe6')}
+  const nm=gname(at?GOF[T.prev]:GOF[T.next]);
+  for(const sz of[a+5,a+28]){if(sz>=b||sz>FAR)continue;const[x1,y1]=P(2.75,-1.95,sz),[x2,y2]=P(2.75,-1.35,sz),hh=y2-y1;if(hh<4)continue;
+   x.font=`700 ${Math.max(6,hh*.62)}px TCSans,system-ui,sans-serif`;const tw=x.measureText(nm).width+hh*.8;x.fillStyle='#000';x.fillRect(x1-tw/2,y1,tw,hh);x.fillStyle='#fff';x.fillRect(x1-tw/2,y1,tw,Math.max(1,hh*.08));x.textAlign='center';x.fillText(nm,x1,y1+hh*.72);x.textAlign='start'}}
+ x.fillStyle='#000';const[fx1,fy1]=P(WL,CE,FAR),[fx2,fy2]=P(2.6,FL,FAR);x.fillRect(fx1,fy1,fx2-fx1,fy2-fy1);
+ // ties, rails, third rail (left side, away from the platform), wall lights, signals
+ x.strokeStyle='#3b342c';for(let k=0;k<44;k++){const z=Z0+.2+k*.9-(CAB.off%.9);if(z>40)break;const[a1,b1]=P(-1.05,FL,z),[a2]=P(1.05,FL,z);x.lineWidth=Math.max(1,F/z*.14);x.beginPath();x.moveTo(a1,b1);x.lineTo(a2,b1);x.stroke()}
+ for(const rx of[-.72,.72])poly([[rx-.045,FL-.06,Z0],[rx+.045,FL-.06,Z0],[rx+.045,FL-.06,FAR],[rx-.045,FL-.06,FAR]],'#aab3bd');
+ poly([[-1.62,FL-.3,Z0],[-1.38,FL-.3,Z0],[-1.38,FL-.3,FAR],[-1.62,FL-.3,FAR]],'#5e5340');
+ for(let k=0;k<12;k++){const z=Z0+1+k*7-(CAB.off%7);if(z>FAR)break;const r=Math.max(1,F/z*.1);for(const[lx,show]of[[WL+.05,1],[2.55,pz==null||z<pz]]){if(!show)continue;const[a,b]=P(lx,-1.1,z);x.fillStyle='#fff1c4';x.beginPath();x.arc(a,b,r,0,7);x.fill();x.fillStyle='#ffe9a033';x.beginPath();x.arc(a,b,r*3,0,7);x.fill()}}
+ {const z=Z0+3+((40-(CAB.off%40))%40);if(z<FAR&&(pz==null||z<pz)){const[a,b]=P(2.3,.1,z),r=Math.max(1.5,F/z*.09);x.fillStyle='#0b0d10';x.fillRect(a-r*1.6,b-r*1.6,r*3.2,r*5.4);x.fillStyle=at?'#ff4b4b':'#2fe07c';x.beginPath();x.arc(a,b,r,0,7);x.fill()}}
+ // the cab's front window
+ x.strokeStyle='#0b0f1a';x.lineWidth=14;x.strokeRect(7,7,W-14,H-14);x.fillStyle=lc(T.rb);x.fillRect(0,0,W,5);
+ const gl=x.createLinearGradient(0,0,W,H);gl.addColorStop(0,'#ffffff10');gl.addColorStop(.35,'#ffffff00');gl.addColorStop(.7,'#ffffff08');gl.addColorStop(1,'#ffffff00');x.fillStyle=gl;x.fillRect(0,0,W,H)}
+function renderCabPick(r){const rs=ORDER.filter(x=>LINES[x]&&!['Z','SI'].includes(x));r=rs.includes(r)?r:rs.includes(me().team)?me().team:'A';
+ const TT=trainsNow().filter(T=>T.rb===r).map(T=>{try{const{Dt,up}=cabUp(T);return{T,Dt,up}}catch(e){return null}}).filter(o=>o&&o.up.length>=3).sort((a,b)=>b.up.length-a.up.length).slice(0,6);
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="cpBack">‹ Games</button></div><div class="card"><div class="sh-h">${badge(r,48)}<div><h2>Cab ride</h2><p>Ride up front in a real train running right now.</p></div></div>
+ <p class="fl">Pick a line</p><div class="lgrid sm" id="cpL">${rs.map(x=>`<button data-r="${x}" aria-pressed="${x===r}" aria-label="${esc(sayName(x))}">${badge(x,34)}</button>`).join('')}</div>
+ <p class="fl">Pick a train</p><div class="dirs" id="cpT" style="margin-top:0">${TT.map(o=>`<button class="op" data-id="${esc(o.T.id)}">${badge(o.T.r,34)}<span class="ot"><b>to ${esc(o.Dt.dest)}</b><small>Next stop ${esc(gname(GOF[o.up[0][0]]))} · ${nStops(o.up.length)} to go</small></span></button>`).join('')||`<p class="pcn">No ${esc(sayName(r))} trains with a few stops left right now. Try another line.</p>`}</div></div>`;
+ $('#cpBack').onclick=()=>renderGames();$('#cpL').onclick=e=>{const b=e.target.closest('button');if(b)renderCabPick(b.dataset.r)};
+ $('#cpT').onclick=e=>{const b=e.target.closest('.op');if(b)openCab(b.dataset.id)}}
+
+/* build your own line: tap stations on the real map */
+const BCOL=[['#ffcf3a','#1b1b1b','Gold'],['#00b3a6','#1b1b1b','Teal'],['#ff4fd8','#1b1b1b','Pink'],['#41b6ff','#1b1b1b','Sky blue'],['#8ad53c','#1b1b1b','Green'],['#ff7a1a','#1b1b1b','Orange'],['#6a3fd8','#ffffff','Purple'],['#e9edf5','#1b1b1b','White']];
+const BL={on:false,s:[],c:0,n:'T',edit:-1,msg:''};
+const freeName=()=>['T','V','K','P','X','Y','U'].find(n=>!PROG.ml.some(l=>l.n===n))||'T';
+const myBadge=(n,c,sz)=>`<span class="bd${n.length>1?' w':''}" style="--c:${BCOL[c][0]};--t:${BCOL[c][1]};--s:${sz}px">${esc(n)}</span>`;
+const mlGroups=L=>L.s.map(id=>SIDX.get(id)).filter(v=>v!=null).map(v=>GOF[v]);
+function miles(a,b){const R=3958.8,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function buildStats(s){const bo=[],tx=new Set();let mi=0;
+ s.forEach((g,k)=>{const st=ST[GROUPS[g].m[0]];if(st.boro&&!bo.includes(st.boro))bo.push(st.boro);for(const gi of CXG.get(GROUPS[g].cx)||[g])for(const r of GROUPS[gi].rs)tx.add(r);if(k)mi+=miles(ST[GROUPS[s[k-1]].m[0]],st)});
+ return{n:s.length,tx:ORDER.filter(r=>tx.has(r)),bo:bo.map(b=>BORO[b]||b),mi}}
+function startBuild(i){const L=i!=null?PROG.ml[i]:null;
+ if(L){BL.s=mlGroups(L);BL.c=L.c;BL.n=L.n;BL.edit=i}else if(BL.edit>=0){BL.s=[];BL.c=0;BL.n=freeName();BL.edit=-1}else if(!BL.s.length)BL.n=freeName();
+ BL.msg='';show('mapv');setStudy(false);setFilter(null);BL.on=true;$('#mtool').hidden=true;$('#spot').hidden=true;$('#hint').hidden=true;$('#fcard').hidden=true;
+ MAP.focus={gs:new Set(BL.s)};renderBuild();if(BL.s.length>1)fitFocus(BL.s,$('#bcard').offsetHeight+30);else fitMap();dirty=true;hush();say('Tap stations to build your own line.')}
+function endBuild(){BL.on=false;MAP.focus=null;$('#bcard').hidden=true;$('#mtool').hidden=false;renderSpot();dirty=true}
+function buildTap(x,y){let bs=null,bd=26;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}if(!bs)return;const g=bs[2];
+ if(BL.s[BL.s.length-1]===g){BL.s.pop();BL.msg=`Took ${gname(g)} off.`}
+ else if(BL.s.includes(g))BL.msg=`${gname(g)} is already on your line.`;
+ else if(BL.s.length>=60)BL.msg='That’s 60 stops! Save your line.';
+ else{BL.s.push(g);BL.msg='';hush();say(spoken(gname(g)))}
+ MAP.focus={gs:new Set(BL.s)};renderBuild();dirty=true}
+function renderBuild(){const el=$('#bcard'),S=buildStats(BL.s),n=BL.s.length;el.hidden=false;
+ el.innerHTML=`<div class="bc-h"><span id="bPrev">${myBadge(BL.n||'?',BL.c,40)}</span><div class="bc-t"><b>${BL.edit>=0?'Your line':'Build your own line'}</b><small>${n?esc(gname(BL.s[0]))+(n>1?' to '+esc(gname(BL.s[n-1])):''):'Tap stations on the map to add stops'}</small></div><button class="ib" id="bX" aria-label="Done building">×</button></div>
+ <p class="bc-s" aria-live="polite">${BL.msg?esc(BL.msg):n?`<b>${nStops(n)}</b>${n>1?` · <b>${S.mi.toFixed(1)} miles</b>`:''} · ${esc(S.bo.join(', '))}`:'Tap a station to start. Tap the last stop again to take it off.'}</p>
+ ${S.tx.length?`<div class="bc-x"><span>Connects with</span>${S.tx.map(r=>badge(r,22)).join('')}</div>`:''}
+ <div class="bc-e"><label for="bN">Name</label><input id="bN" class="inp" maxlength="2" value="${esc(BL.n)}" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="bcols" role="group" aria-label="Line color">${BCOL.map(([c,,l],k)=>`<button data-c="${k}" aria-pressed="${k===BL.c}" style="--c:${c}" aria-label="${l}"></button>`).join('')}</div></div>
+ <div class="row"><button class="btn sm" id="bU"${n?'':' disabled'}>Undo</button><button class="btn sm" id="bC"${n?'':' disabled'}>Clear</button><button class="btn sm go" id="bS"${n>=2?'':' disabled'}>Save line</button></div>`;
+ $('#bX').onclick=()=>{hush();endBuild()};
+ $('#bN').oninput=e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,2);if(e.target.value!==v)e.target.value=v;BL.n=v||'T';$('#bPrev').innerHTML=myBadge(BL.n,BL.c,40);dirty=true};
+ el.querySelector('.bcols').onclick=e=>{const b=e.target.closest('button');if(!b)return;BL.c=+b.dataset.c;el.querySelectorAll('.bcols button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#bPrev').innerHTML=myBadge(BL.n,BL.c,40);dirty=true};
+ $('#bU').onclick=()=>{BL.s.pop();BL.msg='';MAP.focus={gs:new Set(BL.s)};renderBuild();dirty=true};
+ $('#bC').onclick=()=>{if($('#bC').dataset.arm!=='1'){$('#bC').dataset.arm='1';$('#bC').textContent='Tap again to clear';return}BL.s=[];BL.msg='';MAP.focus={gs:new Set()};renderBuild();dirty=true};
+ $('#bS').onclick=()=>{if(BL.s.length<2)return;const L={n:BL.n||'T',c:BL.c,s:BL.s.map(g=>ST[GROUPS[g].m[0]].id)},isNew=!(BL.edit>=0&&PROG.ml[BL.edit]);
+  if(!isNew)PROG.ml[BL.edit]=L;else{if(PROG.ml.length>=6){BL.msg='You have 6 lines. Remove one in My progress to save a new one.';renderBuild();return}PROG.ml.push(L);BL.edit=PROG.ml.length-1}
+  const st=isNew&&PROG.bl<5;if(st)PROG.bl++;saveProg();yay();if(st){addStars(3);toast('Line saved! +3 ★')}else toast('Line saved!');BL.msg='Saved! Find it in My progress on the Games screen.';renderBuild()}}
+function drawBuild(S,TX,TY,lw,top){const s=BL.s;if(!s.length)return;const[bg,fg]=BCOL[BL.c],pt=g=>{const st=ST[GROUPS[g].m[0]];return[wx(st)*S+TX,wy(st)*S+TY]};
+ if(!top){if(s.length<2)return;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();s.forEach((g,k)=>{const[x,y]=pt(g);k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.strokeStyle='#fff';cx.lineWidth=lw*1.6+6;cx.stroke();cx.strokeStyle=bg;cx.lineWidth=lw*1.6+1;cx.stroke();return}
+ const bs=28,nm=BL.n||'T';for(const g of s.length>1?[s[0],s[s.length-1]]:[s[0]]){const[x,y]=pt(g);const X=x-bs/2,Y=y-bs-12;cx.fillStyle='#fff';rr(X-2,Y-2,bs+4,bs+4,9);cx.fill();cx.fillStyle=bg;rr(X,Y,bs,bs,8);cx.fill();cx.fillStyle=fg;cx.font=`800 ${nm.length>1?13:17}px TCSans,system-ui,sans-serif`;cx.textAlign='center';cx.fillText(nm,x,Y+bs*.7);cx.textAlign='start'}}
+
+/* dispatcher: keep the trains evenly spaced on a real line */
+const DN=8,DROW=46,DTOT=10,DV=.45,DMIN=.75,DCROWD=12;
+const DSP={on:false};
+function renderDspPick(){const rs=ORDER.filter(r=>LINES[r]&&D.can[r]&&dspSeq(r).length>=DN);
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="dpBack">‹ Games</button></div><div class="card"><div class="sh-h">${signalSVG('go',52)}<div><h2>Dispatcher</h2><p>Hardest game · age 9+</p></div></div>
+ <p class="pcn">You run a line from the control center. Send 10 trains and keep them spread out, so nobody waits too long and no train gets stuck behind another.</p>
+ <p class="fl">Pick your line</p><div class="lgrid sm" id="dpL">${rs.map(r=>`<button data-r="${r}" aria-label="${esc(sayName(r))}">${badge(r,34)}</button>`).join('')}</div></div>`;
+ $('#dpBack').onclick=()=>renderGames();$('#dpL').onclick=e=>{const b=e.target.closest('button');if(b)startDsp(b.dataset.r)}}
+function dspSeq(r){const c=D.can[r]||{},pis=[...(c['1']||[]),...(c['0']||[])].sort((a,b)=>PAT[b].st.length-PAT[a].st.length);if(!pis.length)return[];const o=[];for(const g of gseq(pis[0]))if(o[o.length-1]!==g)o.push(g);return o}
+function startDsp(r){const all=dspSeq(r),i=rnd(all.length-DN+1);
+ Object.assign(DSP,{on:true,paused:false,done:false,r,seq:all.slice(i,i+DN),tr:[],wait:Array.from({length:DN},(_,k)=>k<DN-1?Math.random():0),lam:Array.from({length:DN},(_,k)=>k<DN-1?.4*(.7+Math.random()*.6):0),crowd:Array(DN).fill(false),sv:Array(DN).fill(false),sent:0,del:0,ce:0,be:0,slowIn:8+Math.random()*6,lt:0,shown:[]});
+ renderDsp();cancelAnimationFrame(DSP.raf);DSP.raf=requestAnimationFrame(dspLoop);hush();say(`You're the dispatcher for the ${sayName(r)} train. Send ten trains. Keep them spread out. Tap a train to hold it at the next station.`)}
+const PAUSE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+function renderDsp(){const S=DSP,r=S.r;
+ $('#qz').innerHTML=`<div class="rtop"><button class="back" id="dBack">‹ Games</button><span class="dots"></span><button class="back pz" id="dPause">${PAUSE_SVG}Pause</button></div>
+ <div class="card"><div class="sh-h">${badge(r,44)}<div><h2>Dispatcher</h2><p>${esc(sayName(r))} trains to ${esc(gname(S.seq[DN-1]))}</p></div></div>
+ <p class="pcn">Keep the trains spread out. Tap a train to hold it at the next station. Tap again to let it go.</p>
+ <div class="row dsend"><button class="btn go big" id="dSend">Send a train</button></div><div class="dstat" id="dStat"></div>
+ <div class="dsp" id="dsp" style="--lc:${lc(r)}">${S.seq.map((g,i)=>`<div class="drow${i===0?' first':''}${i===DN-1?' last':''}" id="dr${i}"><span class="trk"><span class="dot"></span></span><span class="nm">${esc(gname(g))}</span><span class="pax" id="px${i}"></span></div>`).join('')}<div class="dtr" id="dtr"></div></div></div>`;
+ S.shown=[];S.tr.forEach(t=>t.el=null);
+ $('#dBack').onclick=()=>{DSP.on=false;hush();renderGames()};
+ $('#dPause').onclick=()=>{S.paused=!S.paused;$('#dPause').innerHTML=S.paused?'▶ Go':PAUSE_SVG+'Pause';say(S.paused?'Paused.':'')};
+ $('#dSend').onclick=()=>{if(S.done||S.sent>=DTOT||S.tr.some(t=>t.p<DMIN))return;S.sent++;S.tr.push({k:S.sent,p:0,m:'dw',dw:1,hold:false,slow:0,blk:false,el:null});tone([[660,0,.12]],'triangle',.15);dspDraw()};
+ $('#dtr').onclick=e=>{const b=e.target.closest('.tn');if(!b)return;const t=S.tr.find(x=>x.k===+b.dataset.k);if(!t)return;t.hold=!t.hold;tone([[t.hold?330:550,0,.12]],'triangle',.15);dspDraw()};
+ dspDraw()}
+function dspStep(dt){const S=DSP;
+ const tail=S.sent>=DTOT?Math.min(DN,...S.tr.map(t=>t.p)):-1;for(let i=0;i<DN-1;i++){if(i<tail)continue;S.wait[i]+=S.lam[i]*dt;if(!S.crowd[i]&&S.sv[i]&&S.wait[i]>=DCROWD){S.crowd[i]=true;S.ce++;softBuzz()}else if(S.crowd[i]&&S.wait[i]<DCROWD-3)S.crowd[i]=false}
+ S.slowIn-=dt;if(S.slowIn<=0){S.slowIn=9+Math.random()*8;const c=S.tr.filter(t=>t.m==='run'&&t.p>.5&&t.p<DN-1.5);if(c.length)pick(c).slow=3}
+ const L=S.tr.slice().sort((a,b)=>b.p-a.p);
+ L.forEach((t,ix)=>{const ah=ix?L[ix-1]:null;
+  if(t.m==='dw'){const i=Math.round(t.p);S.sv[i]=true;if(i<DN-1&&S.wait[i]>0){t.dw+=S.wait[i]*.2;S.wait[i]=0}t.dw-=dt;if(t.dw<=0){if(i>=DN-1){t.m='out';S.del++;return}t.dw=0;if(!t.hold)t.m='run'}return}
+  if(t.m!=='run')return;t.slow=Math.max(0,t.slow-dt);let np=t.p+DV*(t.slow>0?.35:1)*dt;
+  if(ah&&ah.p-np<DMIN){np=Math.max(t.p,ah.p-DMIN);if(!t.blk){t.blk=true;S.be++}}else if(!ah||ah.p-np>DMIN+.25)t.blk=false;
+  const ns=Math.floor(t.p+1e-6)+1;if(np>=ns){t.p=ns;t.m='dw';t.dw=1}else t.p=np});
+ for(const t of S.tr)if(t.m==='out'&&t.el){t.el.remove();t.el=null}
+ S.tr=S.tr.filter(t=>t.m!=='out')}
+function dspDraw(){const S=DSP,box=$('#dtr');if(!box)return;const x=RT[S.r];
+ for(const t of S.tr){if(!t.el||!t.el.isConnected){const b=document.createElement('button');b.className='tn dn';b.dataset.k=t.k;b.innerHTML=`<span class="cv" style="--c:#${x[1]};--t:#${x[2]}">${esc(x[0])}</span>`;box.appendChild(b);t.el=b}
+  t.el.style.transform=`translate(0,${(t.p*DROW+DROW/2-22).toFixed(1)}px)`;t.el.classList.toggle('hold',t.hold);t.el.classList.toggle('slow',t.slow>0);
+  const lab=`Train ${t.k}${t.hold?', holding. Tap to let it go':'. Tap to hold it at the next station'}`;if(t.el.getAttribute('aria-label')!==lab)t.el.setAttribute('aria-label',lab)}
+ for(let i=0;i<DN;i++){const n=Math.floor(S.wait[i]),c=S.crowd[i],k=n+(c?'c':'');if(S.shown[i]===k)continue;S.shown[i]=k;const el=$('#px'+i);if(!el)continue;
+  el.innerHTML=(n?'<i></i>'.repeat(Math.min(n,8))+(n>8?`+${n-8}`:''):'')+`<span class="vh">${i===DN-1?'Last stop':n+' waiting'}</span>`;$('#dr'+i).classList.toggle('crowd',c)}
+ const st=`<span class="pill">Sent <b>${S.sent}/${DTOT}</b></span><span class="pill">Arrived <b>${S.del}</b></span><span class="pill">Bunched <b>${S.be}</b></span><span class="pill">Crowded <b>${S.ce}</b></span>`;const se=$('#dStat');if(se&&se.innerHTML!==st)se.innerHTML=st;
+ const sb=$('#dSend');if(sb){const can=!S.done&&S.sent<DTOT&&!S.tr.some(t=>t.p<DMIN);sb.disabled=!can;const tx=S.sent>=DTOT?'All 10 trains sent':`Send train ${S.sent+1} of ${DTOT}`;if(sb.textContent!==tx)sb.textContent=tx}}
+function dspLoop(ts){if(!DSP.on)return;DSP.raf=requestAnimationFrame(dspLoop);if(view!=='quizv'||!$('#dsp')){DSP.lt=0;return}
+ const dt=DSP.lt?Math.min(.25,(ts-DSP.lt)/1000):0;DSP.lt=ts;if(DSP.paused||DSP.done)return;dspStep(dt);if(DSP.del>=DTOT)return dspEnd();dspDraw()}
+function dspEnd(){const S=DSP;S.done=true;S.on=false;cancelAnimationFrame(S.raf);const pr=S.ce+S.be,st=pr<=2?3:pr<=5?2:1;PROG.dsp++;PROG.dspb=Math.max(PROG.dspb,st);addStars(st);yay();if(!calm())confetti();
+ const msg=st===3?'Smooth service! The trains stayed spread out.':st===2?'Good dispatching! A few bumps along the way.':'All trains made it! Try holding trains to keep the gaps even.';
+ $('#qz').innerHTML=`<div class="card sum">${signalSVG('go',80)}<h2>All 10 trains arrived!</h2><p class="big2">You earned <b class="gold">★ ${st}</b> star${st===1?'':'s'}</p><p class="dim">Bunched ${S.be} · Crowded ${S.ce}</p><p class="note2">${esc(msg)}</p>
+ <p class="expl">When a train is late, more people are waiting for it, so it takes longer at each stop and gets even later. The train behind it catches up. Dispatchers hold the next train for a moment to keep the gaps even.</p>
+ <div class="row" style="justify-content:center"><button class="btn go big" id="dAgain">Play again</button><button class="btn big" id="dLine">Pick another line</button><button class="btn big" id="dPick">Pick a game</button></div></div>`;
+ $('#dAgain').onclick=()=>startDsp(S.r);$('#dLine').onclick=renderDspPick;$('#dPick').onclick=()=>renderGames();hush();say(`All ten trains arrived! You earned ${st} star${st===1?'':'s'}. ${msg}`)}
+
+/* my lines and bonus card on the progress screen */
+function myLinesHTML(){return PROG.ml.length?PROG.ml.map((L,i)=>{const gs=mlGroups(L);return `<div class="myl">${myBadge(L.n,L.c,40)}<span><b>${gs.length?esc(gname(gs[0]))+' to '+esc(gname(gs[gs.length-1])):'Line'}</b><small>${nStops(gs.length)}</small></span><button class="btn sm" data-ed="${i}">Open</button><button class="btn sm" data-rm="${i}">Remove</button></div>`}).join(''):'<p class="pcn">No lines yet. Tap Build a line on the Games screen.</p>'}
+
 /* ---------- tick ---------- */
-function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?(LIVE.lag>60?`Live · ${c} trains · may be late`:`Live · ${c} trains`):`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet()}
+function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?(LIVE.lag>60?`Live · ${c} trains · may be late`:`Live · ${c} trains`):`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet();if(RACE.on)tickRace()}
 
 fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{$('#load').textContent='Could not load the timetable. Try reloading the page.';console.error(e)});
 // Test hook: only under browser automation (navigator.webdriver), so the release checks can read game state.
-if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,spotOK,decCode,encCode,me,today,BUILD,gseq,dest,base,get D(){return D},get PAT(){return PAT},get ST(){return ST},get GROUPS(){return GROUPS},get GOF(){return GOF},get LAND(){return LAND}});
+if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,RACE,CAB,BL,DSP,findRace,findT,details,trainsNow,openCab,get SIDX(){return SIDX},spotOK,decCode,encCode,me,today,BUILD,gseq,dest,base,get D(){return D},get PAT(){return PAT},get ST(){return ST},get GROUPS(){return GROUPS},get GOF(){return GOF},get LAND(){return LAND}});
 }

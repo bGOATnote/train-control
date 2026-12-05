@@ -10,6 +10,11 @@
 - [ ] Rounds end with a ride mission; 9+ first tries offers harder questions; the optional break suggestion appears; the weekly report fills in; save codes keep the weekly log and drop unexpected data
 - [ ] Fact checks: 1,260 generated questions; no wrong choice is true at another time of day; uptown questions use Manhattan stations only; "who stops here" answers match the MTA station list; all five boroughs drawn
 - [ ] Study map: station search, station and line sheets, "See it on the map" from a question and back
+- [ ] Birthday surprise shows on launch; the gift gives the Gold 7 card and 7 stars once; the crest replays it
+- [ ] Train race: both trains head the same way to the finish; the result comes from the feed; a right guess gives 2 stars
+- [ ] Cab ride: next stop matches the feed; arriving switches to "Now at"; leaving closes it
+- [ ] Line builder: tapped stations, name and color are saved and kept in save codes; bad line data is cleaned
+- [ ] Dispatcher: hold toggles; 10 trains delivered; 1 to 3 stars
 - [ ] By hand after data changes: `python3 tools/audit_stations.py` reports every station matching the MTA list
 - [ ] Page contacts only its own site and the MTA feed; Content-Security-Policy in force; no page errors
 

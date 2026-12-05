@@ -15,7 +15,10 @@ const failures = [];
 const fail = (check, msg) => { failures.push(`${check}: ${msg}`); console.log(`  FAIL ${msg}`); };
 const ok = msg => console.log(`  ok   ${msg}`);
 
+// The birthday surprise opens on launch; most checks close it first, as a child would.
+const dismissBday = async p => { if (await p.isVisible('#bday')) await p.click('#bdX'); };
 async function newPage(browser, opts = {}) {
+  const keepBday = opts.keepBday; delete opts.keepBday;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'], ...opts });
   const page = await ctx.newPage();
   page.errors = [];
@@ -32,6 +35,7 @@ async function newPage(browser, opts = {}) {
   await page.clock.resume();
   await page.goto(BASE + '/index.html');
   await page.waitForTimeout(2000);
+  if (!keepBday) await dismissBday(page);
   return page;
 }
 
@@ -102,7 +106,7 @@ async function checkPlayersAndSaving(browser) {
   /Max · ★ 0/.test(await p.textContent('#whoS')) ? ok('new player starts at zero') : fail('players', 'new player did not start fresh');
   await p.click('#who'); await p.click('.pl:not(.on)');
   (await p.textContent('#whoS')) === leo ? ok('switching back keeps Leo\'s stars') : fail('players', 'Leo\'s progress changed after switching');
-  await p.reload(); await p.waitForTimeout(1500);
+  await p.reload(); await p.waitForTimeout(1500); await dismissBday(p);
   (await p.isVisible('.plist')) ? ok('asks who is playing after reload') : fail('players', 'no player picker after reload');
   await p.click('.pl.on');
   await p.click('#info'); await p.waitForTimeout(300);
@@ -318,6 +322,92 @@ async function checkPause(browser) {
   await p.context().close();
 }
 
+
+async function checkRound5(browser) {
+  console.log('Birthday surprise, train race, cab ride, line builder, dispatcher');
+  const p = await newPage(browser, { bypassCSP: true, keepBday: true });
+  await p.addScriptTag({ content: AXE });
+  const audit = async label => {
+    const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(x => `${x.id} (${x.nodes.length})`));
+    v.length ? fail('a11y', `${label}: ${v.join(', ')}`) : ok(`${label}: no accessibility violations`);
+  };
+  const step = async (ms, n, done) => { for (let i = 0; i < n; i++) { await p.clock.runFor(ms); await p.waitForTimeout(60); if (await done()) return true; } return false; };
+
+  // Birthday: shows on launch, the gift gives the Gold 7 card and 7 stars once, the crest replays it.
+  /Happy 7th Birthday, Rory!/.test(await p.textContent('#bday').catch(() => '')) && (await p.isVisible('#bday .crest')) ? ok('birthday surprise with the gold 7 crest shows on launch') : fail('round5', 'no birthday surprise on launch');
+  await audit('birthday surprise');
+  await p.click('#bdGo'); await p.waitForTimeout(300);
+  const b1 = await p.evaluate(() => [TC_TEST.PROG.bday, TC_TEST.PROG.stars]);
+  b1[0] && b1[1] === 7 && /Gold 7/.test(await p.textContent('#bdGift')) ? ok('opening the gift gives the Gold 7 card and 7 stars') : fail('round5', `gift gave ${JSON.stringify(b1)}`);
+  await p.click('#bdGo'); await p.waitForTimeout(200);
+  (await p.isHidden('#bday')) ? ok('"Let’s ride!" closes the surprise') : fail('round5', 'surprise did not close');
+  await p.click('#pcancel').catch(() => {});
+  await p.click('#crest'); await p.click('#bdGo'); await p.waitForTimeout(200);
+  (await p.evaluate(() => TC_TEST.PROG.stars)) === 7 ? ok('the gold crest replays it; the gift is not given twice') : fail('round5', 'gift given twice');
+  await p.click('nav button[data-v=drivev]');
+  /Gold 7/.test(await p.textContent('#dv')) ? ok('the Gold 7 card shows in the card collection') : fail('round5', 'no bonus card on Drive');
+
+  // Train race: two real trains heading to the same station; the result comes from the feed.
+  await p.click('nav button[data-v=quizv]'); await audit('games with the new tiles');
+  await p.click('#qz .gt[data-x=race]'); await p.waitForTimeout(300);
+  const race = await p.evaluate(() => { const R = TC_TEST.RACE; if (R.none) return null; return R.L.map(L => { const T = TC_TEST.findT(L.id); const up = T ? TC_TEST.details(T).up : []; return { r: L.r, d: L.d, live: L.live, has: up.some(u => TC_TEST.GOF[u[0]] === R.g) }; }); });
+  race && race.length === 2 && race.every(x => x.has) && race[0].d === race[1].d && race[0].r !== race[1].r && race[0].live === race[1].live ? ok(`race: ${race[0].r} vs ${race[1].r}, both heading the same way to the finish`) : fail('round5', `race setup ${JSON.stringify(race)}`);
+  await audit('train race');
+  const s0 = await p.evaluate(() => TC_TEST.PROG.stars);
+  await p.click('#lanes .lane[data-k="0"]');
+  (await p.evaluate(() => TC_TEST.RACE.pick)) === 0 ? ok('tapping a train locks in the guess') : fail('round5', 'guess not taken');
+  const fin = await step(10000, 50, () => p.evaluate(() => !!TC_TEST.RACE.res));
+  const rr = await p.evaluate(() => { const R = TC_TEST.RACE; return R.res ? { lost: !!R.res.lost, right: !!R.res.right, won: R.res.w ? R.L.indexOf(R.res.w) : -1, msg: R.res.msg } : null; });
+  const s1 = await p.evaluate(() => TC_TEST.PROG.stars);
+  fin && rr && !rr.lost && rr.won >= 0 && (s1 - s0 === (rr.won === 0 ? 2 : 0)) && /got to .* first!/.test(await p.textContent('#rfb')) ? ok(`race finished from the feed: ${rr.msg}`) : fail('round5', `race result ${JSON.stringify(rr)}, stars +${s1 - s0}`);
+
+  await p.click('#rPick');
+  // Cab ride from the Lines screen: next stop matches the feed; arrival switches to "Now at".
+  await p.click('nav button[data-v=linev]'); await p.click('#lineChips .ch[data-r="A"]', { force: true }); await p.waitForTimeout(500);
+  await p.click('#trains .tn', { force: true }); await p.click('#cabB'); await p.waitForTimeout(600);
+  const cab = await p.evaluate(() => { const T = TC_TEST.findT(TC_TEST.CAB.id); if (!T) return null; const at = T.prev === T.next; return { at, want: TC_TEST.GROUPS[TC_TEST.GOF[at ? T.prev : T.next]].name, sign: document.querySelector('#cabI .sign').textContent }; });
+  cab && cab.sign.endsWith(cab.want) && (await p.isVisible('#cabcv')) ? ok(`cab ride shows the view and the real next stop (${cab.want})`) : fail('round5', `cab ${JSON.stringify(cab)}`);
+  await audit('cab ride');
+  const arrived = await step(3000, 80, () => p.evaluate(() => TC_TEST.CAB.st.startsWith('at:') || TC_TEST.CAB.end));
+  arrived && /Now at|finished/.test(await p.textContent('#cabI')) ? ok('arriving at a station switches the sign to "Now at"') : fail('round5', 'cab never reached a station');
+  await p.click('#cabX');
+  (await p.isHidden('#cabv')) && !(await p.evaluate(() => TC_TEST.CAB.id)) ? ok('leaving the cab closes it') : fail('round5', 'cab did not close');
+
+  // Line builder: tap real stations, save, keep it in the save code.
+  await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-x=build]'); await p.waitForTimeout(500);
+  const box = await p.locator('#cv').boundingBox();
+  for (let k = 0; k < 3; k++) {
+    const pt = await p.evaluate(k => { const cv = document.querySelector('#cv'), r = cv.getBoundingClientRect(); const ps = TC_TEST.MAP.stp.filter(q => document.elementFromPoint(r.x + q[0], r.y + q[1]) === cv && !TC_TEST.BL.s.includes(q[2]) && TC_TEST.MAP.stp.every(o => o[2] === q[2] || Math.hypot(o[0] - q[0], o[1] - q[1]) > 3)); const q = ps[Math.floor(ps.length * (.25 + k * .2))]; return q ? [q[0], q[1]] : null; }, k);
+    if (pt) { await p.mouse.click(box.x + pt[0], box.y + pt[1]); await p.waitForTimeout(150); }
+  }
+  /3 stops/.test(await p.textContent('#bcard')) && /miles/.test(await p.textContent('#bcard')) ? ok('builder: tapping 3 stations makes a 3-stop line with its length') : fail('round5', `builder card: ${await p.textContent('#bcard')}`);
+  await audit('line builder');
+  const sb = await p.evaluate(() => TC_TEST.PROG.stars);
+  await p.fill('#bN', 'k9'); await p.click('#bcard .bcols button[data-c="3"]'); await p.click('#bS'); await p.waitForTimeout(300);
+  const ml = await p.evaluate(() => { const L = TC_TEST.PROG.ml[0]; return L && { n: L.n, c: L.c, same: L.s.map(id => TC_TEST.GOF[TC_TEST.SIDX.get(id)]).join() === TC_TEST.BL.s.join(), stars: TC_TEST.PROG.stars }; });
+  ml && ml.n === 'K9' && ml.c === 3 && ml.same && ml.stars === sb + 3 ? ok('saving keeps the stations, name and color, and gives 3 stars') : fail('round5', `saved line ${JSON.stringify(ml)}`);
+  const kept = await p.evaluate(() => { const o = TC_TEST.decCode(TC_TEST.encCode(TC_TEST.me())).prog; const bad = { id: 'x', prog: { ml: [{ n: '<b>', c: 99, s: ['<img src=x>', '101', '101', '103'] }, { n: 'Q', c: 1, s: ['101'] }, 'junk'], bday: 'yes', raceok: 50, race: 2 } };
+    const b = TC_TEST.decCode('TC1-' + btoa(JSON.stringify(bad)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')).prog;
+    return o.ml.length === 1 && o.ml[0].n === 'K9' && b.ml.length === 1 && b.ml[0].n === 'B' && b.ml[0].c === 7 && b.ml[0].s.join() === '101,103' && b.bday === true && b.raceok === 2; });
+  kept ? ok('save codes keep built lines and clean bad line data') : fail('round5', 'built-line save code check failed');
+  await p.click('#bX');
+  (await p.isVisible('#mtool')) && (await p.isHidden('#bcard')) ? ok('closing the builder returns to the live map') : fail('round5', 'builder did not close');
+
+  // Dispatcher: send 10 trains, hold one, finish with 1 to 3 stars.
+  await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-x=dsp]'); await p.click('#dpL button[data-r="A"]'); await p.waitForTimeout(200);
+  await audit('dispatcher');
+  await p.click('#dSend'); await p.waitForTimeout(100);
+  await p.click('#dtr .tn'); const held = await p.evaluate(() => TC_TEST.DSP.tr[0].hold);
+  await p.click('#dtr .tn'); const free = await p.evaluate(() => !TC_TEST.DSP.tr[0].hold);
+  held && free ? ok('tapping a train holds it; tapping again lets it go') : fail('round5', 'hold toggle failed');
+  const ds0 = await p.evaluate(() => TC_TEST.PROG.stars);
+  const ended = await step(800, 400, async () => { if (await p.$('#dAgain')) return true; const sendBtn = await p.$('#dSend:not([disabled])'); if (sendBtn) await sendBtn.click(); return false; });
+  const de = await p.evaluate(() => [TC_TEST.PROG.dsp, TC_TEST.PROG.dspb, TC_TEST.PROG.stars]);
+  ended && de[0] === 1 && de[1] >= 1 && de[2] - ds0 === de[1] && /All 10 trains arrived/.test(await p.textContent('#qz')) ? ok(`dispatcher: all 10 trains delivered, ${de[1]} star(s)`) : fail('round5', `dispatcher ${JSON.stringify(de)}`);
+  p.errors.length ? fail('round5', p.errors.join(' | ')) : ok('no page errors');
+  await p.context().close();
+}
+
 async function checkAccessibility(browser) {
   console.log('Accessibility (WCAG 2.2 AA, axe-core) and security policy');
   const p = await newPage(browser, { bypassCSP: true });
@@ -350,8 +440,8 @@ async function checkAccessibility(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
-  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
-    try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n')[0]); }
+  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkRound5, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
+    try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n').slice(0, process.env.ONLY ? 4 : 1).join(' ')); }
   }
   await browser.close();
   console.log(failures.length ? `\n${failures.length} FAILED` : '\nALL CHECKS PASSED');
