@@ -304,6 +304,7 @@ if(!SH)return;const B={set innerHTML(h){setB(h)}};
   <li><b>Train race</b>: predicting with real arrival data, then checking; comparing how many stops each train makes</li>
   <li><b>Cab ride</b>: following a real train stop by stop, with announcements and transfers</li>
   <li><b>Build a line</b>: planning a route on a real map; counting stops, reading miles, naming boroughs</li>
+  <li><b>Scooter Party</b>: planning a jump (which tricks fit the air time), practicing safely before the real ramp, adding up points</li>
   <li><b>Dispatcher</b> (age 9+): cause and effect; why late trains get later and how holding a train evens the gaps</li></ul>
   <h3>How it's built</h3><ul>
   <li>No ads, purchases, accounts or chat. Progress stays on this device.</li>
@@ -403,12 +404,13 @@ function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gn
 /* ---------- progress, stars, ranks ---------- */
 const SKILLS=['who','next','which','end','clock','compass','count','north','graph'];
 const int0=x=>Math.max(0,Math.floor(+x||0));
-const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0,bday:false,race:0,raceok:0,dsp:0,dspb:0,bl:0,ml:[]});
+const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0,bday:false,race:0,raceok:0,dsp:0,dspb:0,bl:0,ml:[],skl:[],skb:0,skp:0});
 const newId=()=>'p'+Date.now().toString(36)+rnd(1296).toString(36);
 function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});d.stars=Math.max(0,Math.floor(+d.stars||0));d.lines=Array.isArray(d.lines)?d.lines.filter(x=>typeof x==='string'&&x.length<4):[];d.level=[1,2,3].includes(+d.level)?+d.level:1;d.calm=!!d.calm;d.auto=!!d.auto;
  d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!SKILLS.includes(k)||!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
  d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-366):[];
  d.spot=int0(d.spot);d.brk=[0,2,3,5].includes(+d.brk)?+d.brk:0;
+ d.skl=Array.isArray(d.skl)?[...new Set(d.skl.filter(k=>['bar','nof','can','whip','sup','360','flip'].includes(k)))]:[];d.skb=int0(d.skb);d.skp=int0(d.skp);
  d.bday=!!d.bday;d.race=int0(d.race);d.raceok=Math.min(d.race,int0(d.raceok));d.dsp=int0(d.dsp);d.dspb=Math.min(3,int0(d.dspb));d.bl=Math.min(5,int0(d.bl));
  d.ml=Array.isArray(d.ml)?d.ml.slice(0,6).map(x=>x&&typeof x==='object'&&Array.isArray(x.s)?{n:String(x.n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,2)||'T',c:Math.min(7,int0(x.c)),s:[...new Set(x.s.filter(v=>typeof v==='string'&&/^[A-Z0-9]{1,6}$/.test(v)))].slice(0,60)}:null).filter(x=>x&&x.s.length>=2):[];
  const lg={};if(d.log&&typeof d.log==='object'&&!Array.isArray(d.log))for(const k of Object.keys(d.log).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-40)){const v=d.log[k]&&typeof d.log[k]==='object'?d.log[k]:{},q={};if(v.q&&typeof v.q==='object')for(const g of SKILLS){const a=v.q[g];if(Array.isArray(a)){const n=int0(a[0]);q[g]=[n,Math.min(n,int0(a[1]))]}}lg[k]={r:int0(v.r),q,c:int0(v.c),s:int0(v.s),d:int0(v.d)}}d.log=lg;
@@ -544,10 +546,12 @@ const IC={
  race:'<path d="M3 8h12M3 16h8"/><path d="m12 5 3 3-3 3M8 13l3 3-3 3"/><path d="M20 3v18"/>',
  cab:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9 6.5 20M14 9l3.5 11M10.2 9h3.6M8.8 13h6.4M7.6 17h8.8"/>',
  build:'<circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="10" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="m6.6 16.4 3.8-4.6M14 9l3.1-1.9"/>',
+ sk:'<circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M5.5 18H16l1.6-13H15M15.5 5h5"/>',
  dsp:'<rect x="8" y="2" width="8" height="14" rx="3"/><circle cx="12" cy="6" r="1.4"/><circle cx="12" cy="11.5" r="1.4"/><path d="M12 16v5M8 21h8"/>',
  duel:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5M10.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/>'};
 const GAMES=[['mix','Surprise me!','Every kind of game','#b933ad','#fff'],['who','Who stops here?','Pick the trains','#da302a','#fff'],['next',"What's next?",'Name the next stop','#008737','#fff'],['which','Mystery line','4 stops, 1 train','#0039a6','#fff'],['end','End of the line','Find the last stop','#c64d13','#fff'],
  ['clock','Train clock','Time and minutes','#d6336c','#fff'],['compass','Which way?','North, south, east, west','#0a8190','#fff'],['count','Count the stops','Counting and minus','#6a4fc2','#fff'],['north','Uptown numbers','Bigger or smaller','#fccc0a','#1b1b1b'],['graph','Train graph','Live train counts','#6cbe45','#1b1b1b']];
+const SKTILE=['sk','Scooter Party','Tricks in a warehouse skate park','#7a2fbf'];
 const XG=[['race','Train race','Who gets there first?','#c2185b'],['cab','Cab ride','Ride a live train','#283593'],['build','Build a line','Draw your own','#00695c'],['dsp','Dispatcher','Keep trains spaced · 9+','#1b5e20']];
 const LEVELS=[[1,'Easy','age 7'],[2,'Medium','age 8'],[3,'Expert','age 9+']];
 const stars=n=>'★'.repeat(n);
@@ -559,9 +563,9 @@ function renderGames(){if(RND.on)return RND.i>=10?renderSummary():renderQ();RACE
  $('#qz').innerHTML=`${bdayBanner()}<button class="me" id="myprog">${tm&&RT[tm]?badge(tm,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name?name+', ':'')}${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} star${PROG.stars===1?'':'s'}${rk.next?` · ${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div><span class="go2">My progress ›</span></button>
  <div class="lvl" role="group" aria-label="Level">${LEVELS.map(([n,l,a])=>`<button data-l="${n}" aria-pressed="${PROG.level===n}">${stars(n)} ${l}<small>${a}</small></button>`).join('')}</div>
  <div class="tiles">${tile(GAMES[0],1,'data-g')}<button class="gt big" data-duel="1" id="duelB" style="--c:#4d5357;--t:#fff"><svg viewBox="0 0 24 24">${IC.duel}</svg><span>Challenge<small>2 players · pass the phone</small></span></button>
- <p class="tsec">Live games</p>${XG.map(x=>tile(x,0,'data-x')).join('')}<p class="tsec">Quiz games</p>${GAMES.slice(1).map(x=>tile(x,0,'data-g')).join('')}</div>`;
+ <p class="tsec">Party</p>${tile(SKTILE,1,'data-x')}<p class="tsec">Live games</p>${XG.map(x=>tile(x,0,'data-x')).join('')}<p class="tsec">Quiz games</p>${GAMES.slice(1).map(x=>tile(x,0,'data-g')).join('')}</div>`;
  $('#qz .lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;PROG.level=+b.dataset.l;saveProg();renderGames()};
- $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;if(b.dataset.duel)return renderDuel();const x=b.dataset.x;if(x)return x==='race'?startRace():x==='cab'?renderCabPick():x==='build'?startBuild():renderDspPick();startRound(b.dataset.g)};
+ $('#qz .tiles').onclick=e=>{const b=e.target.closest('.gt');if(!b)return;if(b.dataset.duel)return renderDuel();const x=b.dataset.x;if(x)return x==='sk'?openSkate():x==='race'?startRace():x==='cab'?renderCabPick():x==='build'?startBuild():renderDspPick();startRound(b.dataset.g)};
  const bb=$('#bdBan');if(bb)bb.onclick=openBday;
  $('#myprog').onclick=()=>renderProgress()}
 // Pause: the question stays as it is underneath; stars already earned are saved.
@@ -1002,10 +1006,176 @@ function dspEnd(){const S=DSP;S.done=true;S.on=false;cancelAnimationFrame(S.raf)
 /* my lines and bonus card on the progress screen */
 function myLinesHTML(){return PROG.ml.length?PROG.ml.map((L,i)=>{const gs=mlGroups(L);return `<div class="myl">${myBadge(L.n,L.c,40)}<span><b>${gs.length?esc(gname(gs[0]))+' to '+esc(gname(gs[gs.length-1])):'Line'}</b><small>${nStops(gs.length)}</small></span><button class="btn sm" data-ed="${i}">Open</button><button class="btn sm" data-rm="${i}">Remove</button></div>`}).join(''):'<p class="pcn">No lines yet. Tap Build a line on the Games screen.</p>'}
 
+/* ---------- scooter party: tricks in a warehouse skate park, modeled on an indoor warehouse park in Baltimore ---------- */
+// trick: key, name, air time it needs (s), points, how
+const SKT=[['bar','Bar spin',.6,100,'Spin the handlebars all the way around'],['nof','No-footer',.6,150,'Both feet off the deck, then back on'],['can','Can-can',.7,150,'Swing one leg over to the side'],['whip','Tailwhip',.8,200,'Kick the deck all the way around'],['sup','Superman',.9,250,'Stretch out flat behind the bars'],['360','360',1,300,'Spin all the way around'],['flip','Backflip',1.4,500,'Flip all the way over backward']];
+const SKZ=[['Small',1.3,.6,.8],['Medium',1.8,1,1.3],['Big',2.4,1.4,1.9]]; // ramp: label, air time (s), kicker height (m), extra height (m)
+const SKB=Object.fromEntries(SKT.map(t=>[t[0],t]));
+const SKRUNS=10,SKROLL=2.1,SKLAND=1.9,SKT0=.08,SKPAD=.06;
+const SK={on:false};
+const skAir=()=>SKZ[SK.size][1];
+const skNeed=q=>q.length?SKT0+q.reduce((a,k)=>a+SKB[k][2],0):0;
+const skFits=q=>skNeed(q)<=skAir()-SKPAD;
+function skName(q){if(!q.length)return 'Straight air';const k=q.join('+');return k==='whip+whip'?'Double whip':k==='whip+whip+whip'?'Triple whip':k==='bar+bar'?'Double bar spin':k==='bar+bar+bar'?'Triple bar spin':q.map(x=>SKB[x][1]).join(' + ')}
+const skPts=q=>q.length?q.reduce((a,k)=>a+SKB[k][3],0)*q.length:50;
+const SKICON='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M5.5 18H16l1.6-13H15M15.5 5h5"/></svg>';
+function openSkate(){hush();const el=$('#skv');
+ Object.assign(SK,{on:true,mode:PROG.skl.length?'ramp':'pit',size:1,q:[],ph:'ready',t:0,runs:0,score:0,top:0,lt:0,parts:[],pops:[],res:null,over:false,started:[]});
+ el.innerHTML=`<div class="sk-top">${SKICON}<div class="ct"><h2 id="skH">Scooter Party</h2><p id="skS"></p></div><button class="ib" id="skSnd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="skX" aria-label="Leave the skate park">×</button></div>
+ <div class="sk-win"><canvas id="skcv" role="img" aria-label="Side view of a warehouse skate park: a starting deck, a drop-in ramp, a jump, and the foam pit or the landing ramp"></canvas></div><div class="sk-pan" id="skP"></div>`;
+ el.hidden=false;$('#skX').onclick=closeSkate;el.onkeydown=e=>{if(e.key==='Escape')closeSkate()};
+ $('#skSnd').onclick=()=>{SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush();const b=$('#skSnd');b.innerHTML=SOUND?SPK_ON:SPK_OFF;b.setAttribute('aria-label','Sound '+(SOUND?'off':'on'))};
+ skPanel();$('#skX').focus();cancelAnimationFrame(SK.raf);SK.raf=requestAnimationFrame(skLoop);
+ say(PROG.skl.length?'Welcome back to the scooter party! Plan your tricks, then drop in.':'Welcome to the scooter party! Learn tricks over the foam pit first. Then land them on the ramp for points.')}
+function closeSkate(){SK.on=false;cancelAnimationFrame(SK.raf);$('#skv').hidden=true;$('#skv').innerHTML='';hush();if($('#qz .tiles'))renderGames()}
+function skPanel(){const P=$('#skP');if(!P)return;const busy=SK.ph==='roll'||SK.ph==='air'||SK.ph==='land',pit=SK.mode==='pit',need=skNeed(SK.q),air=skAir(),pct=Math.min(100,Math.round(need/(air-SKPAD)*100)),fit=skFits(SK.q);
+ $('#skS').textContent=pit?'Foam pit practice':`Ramp · run ${Math.min(SK.runs+(busy?1:0),SKRUNS)} of ${SKRUNS} · ${SK.score.toLocaleString()} points`;
+ if(SK.over){const st=SK.over;P.innerHTML=`<div class="sk-sum"><h2>Party’s over!</h2><p class="big2"><b class="gold">${SK.score.toLocaleString()}</b> points · ★ ${st}</p><p class="dim">Best trick: ${esc(SK.top?SK.topN:'none yet')}${PROG.skb===SK.score&&SK.score?' · New best party!':''}</p>
+  <div class="row" style="justify-content:center"><button class="btn go big" id="skNew">New party</button><button class="btn big" id="skBack">Back to Games</button></div></div>`;
+  $('#skNew').onclick=()=>{Object.assign(SK,{runs:0,score:0,top:0,over:false,res:null,ph:'ready',t:0});skPanel()};$('#skBack').onclick=closeSkate;return}
+ const dis=busy?' disabled':'';
+ P.innerHTML=`<div class="sk-row"><div class="seg" role="group" aria-label="Where to land">${[['pit','Foam pit'],['ramp','Ramp']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${SK.mode===m}"${dis}>${l}</button>`).join('')}</div><div class="seg" role="group" aria-label="Jump size">${SKZ.map((z,i)=>`<button data-z="${i}" aria-pressed="${SK.size===i}"${dis}>${z[0]}</button>`).join('')}</div></div>
+ <div class="sk-air"><span>Air time</span><span class="sk-bar"><i class="${fit?'':'over'}" style="width:${pct}%"></i></span><b class="${fit?'ok':'no'}">${!SK.q.length?'Empty':fit?'Fits!':'Too much'}</b></div>
+ <div class="sk-q">${SK.q.length?SK.q.map((k,i)=>`<button class="chip" data-i="${i}" aria-label="Take off ${esc(SKB[k][1])}"${dis}>${esc(SKB[k][1])} ×</button>`).join(''):`<span class="dim">${pit?'Tap tricks to try over the soft foam.':'Tap tricks you learned. Up to 3 in one jump!'}</span>`}</div>
+ <div class="sk-tr">${SKT.map(([k,n,d,pts])=>{const ok=PROG.skl.includes(k),lock=!pit&&!ok;return `<button data-k="${k}"${lock||busy?' disabled':''}><b>${n}</b><small>${lock?'Learn in the foam pit':ok?`${pts} points`:'New trick'}</small></button>`}).join('')}</div>
+ <div class="row sk-go"><button class="btn go big" id="skGo"${dis}>${SK.res?'Drop in again':'Drop in!'}</button></div>
+ <p class="sk-msg" id="skMsg" aria-live="polite">${SK.res?esc(SK.res.msg):''}</p>`;
+ P.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy)return;
+  if(b.dataset.m){SK.mode=b.dataset.m;if(SK.mode==='ramp')SK.q=SK.q.filter(k=>PROG.skl.includes(k));SK.res=null;skPanel();return}
+  if(b.dataset.z){SK.size=+b.dataset.z;skPanel();return}
+  if(b.dataset.i){SK.q.splice(+b.dataset.i,1);skPanel();return}
+  if(b.dataset.k){if(SK.q.length>=3){SK.res={msg:'Three tricks is the most for one jump.'};skPanel();return}SK.q.push(b.dataset.k);tone([[520+SK.q.length*120,0,.1]],'triangle',.15);skPanel();return}
+  if(b.id==='skGo')skGo()}}
+function skGo(){if(SK.ph==='roll'||SK.ph==='air'||SK.ph==='land')return;SK.ph='roll';SK.t=0;SK.res=null;SK.parts=[];SK.pops=[];SK.started=[];SK.fit=skFits(SK.q);SK.runQ=SK.q.slice();SK.runMode=SK.mode;SK.runSize=SK.size;skPanel();hush();say('Drop in!');tone([[392,0,.12],[523,.1,.16]],'triangle',.18)}
+function skCourse(){const live=SK.ph==='roll'||SK.ph==='air'||SK.ph==='land',sz=live?SK.runSize:SK.size,z=SKZ[sz],hk=z[2],Lk=1.5*hk+.7,Lx=6+Lk,pit=(live?SK.runMode:SK.mode)==='pit',C={hk,Lk,Lx,Ly:hk,A:z[1],H:z[3],pit};
+ if(pit){C.p0=Lx+.35;C.p1=Lx+8.5;C.Px=Lx+2.6+sz*1.3;C.Py=-.2;C.end=C.p1+5}
+ else{C.top=Lx+1.2+sz*.8;C.len=2*hk+1.4;C.lend=C.top+C.len;C.Px=C.top+C.len*.42;C.Py=hk*(1-.42);C.end=C.lend+8}
+ return C}
+const skY=(C,x)=>x<0?2.4:x<3.2?2.4*(1-x/3.2)**2:x<6?0:x<C.Lx?C.hk*((x-6)/C.Lk)**2:C.pit?0:x<C.top?C.hk:x<C.lend?C.hk*(1-(x-C.top)/C.len):0;
+const skSlope=(C,x)=>{const e=.02;return Math.atan2(skY(C,x+e)-skY(C,x-e),2*e)};
+function skStep(dt){if(!dt)return;SK.t+=dt;const C=skCourse();
+ for(const p of SK.parts){p.vy-=9*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;if(p.y<-.15&&p.vy<0){p.y=-.15;p.vy*=-.3;p.vx*=.6}}
+ SK.pops=SK.pops.filter(p=>(p.t+=dt)<1.4);
+ if(SK.ph==='roll'&&SK.t>=SKROLL){SK.ph='air';SK.t=0;tone([[300,0,.08],[600,.05,.12]],'square',.06)}
+ else if(SK.ph==='air'){let t0=SKT0;SK.runQ.forEach((k,i)=>{const d=SKB[k][2];if(SK.t>=t0&&!SK.started[i]){SK.started[i]=1;if(SOUND){hush();say(SKB[k][1]+'!')}}if(SK.t>=t0+d&&SK.started[i]===1){SK.started[i]=2;SK.pops.push({txt:SKB[k][1]+'!',t:0})}t0+=d});
+  if(SK.t>=C.A){SK.ph='land';SK.t=0;skLanded(C)}}
+ else if(SK.ph==='land'&&SK.t>=SKLAND){SK.ph='ready';SK.t=0;if(SK.res&&SK.res.end)skEnd();skPanel();const g=$('#skGo');if(g)g.focus()}}
+function skLanded(C){const q=SK.runQ,ok=SK.fit,pit=C.pit;let msg;
+ if(pit){for(let i=0;i<26;i++)SK.parts.push({x:C.Px+(Math.random()-.5)*1.4,y:-.15,vx:(Math.random()-.3)*3,vy:2+Math.random()*4,r:Math.random()*6,vr:(Math.random()-.5)*12,c:pick(['#ffcf3a','#41b6ff','#ff4fd8','#8ad53c','#ffffff','#ff7a1a'])});tone([[140,0,.25]],'triangle',.2);
+  if(!q.length)msg='Splash! Soft landing in the foam. Now add a trick.';
+  else if(ok){const nw=[...new Set(q)].filter(k=>!PROG.skl.includes(k));nw.forEach(k=>PROG.skl.push(k));
+   if(nw.length){addStars(nw.length);yay();msg=`You landed it! You learned ${listT(nw.map(k=>SKB[k][1]))}. +${nw.length} ★ Now try ${nw.length>1?'them':'it'} on the ramp!`}else{saveProg();chime();msg=`Nice ${skName(q)}! Ready for the ramp?`}}
+  else msg='Splash! Not enough air for all of that. Try a bigger jump or fewer tricks.'}
+ else{SK.runs++;if(ok){const p=skPts(q);SK.score+=p;if(p>SK.top){SK.top=p;SK.topN=skName(q)}SK.pops.push({txt:'+'+p,t:0,big:1});yay();if(q.length>1&&!calm())confetti();msg=`Landed it! ${skName(q)}${q.length>1?` · combo ×${q.length}`:''}: +${p} points.`;tone([[180,0,.12]],'triangle',.2)}
+  else{softBuzz();msg='Almost! You ran out of air and hopped off. Try a bigger jump or fewer tricks.'}
+}
+ SK.res={msg,ok,end:!pit&&SK.runs>=SKRUNS};hush();say(msg);skPanel()}
+function skEnd(){const st=SK.score>=5000?3:SK.score>=2000?2:1;SK.over=st;PROG.skp=(PROG.skp||0)+1;PROG.skb=Math.max(PROG.skb,SK.score);addStars(st);yay();if(!calm())confetti(GOLDS);say(`Party's over! You scored ${SK.score} points and earned ${st} star${st>1?'s':''}.`)}
+// pose of the rider at this moment
+function skPose(){const P={cr:0,lift:0,nof:0,can:0,sup:0,hands:0,bar:0,whip:0,turn:0,rot:0,run:0,off:0};
+ if(SK.ph==='roll')P.cr=SK.t>SKROLL-.5?.6*Math.sin(Math.PI*(SK.t-(SKROLL-.5))/.5):.15;
+ if(SK.ph==='air'||SK.ph==='land'&&!SK.fit){const T=SK.ph==='air'?SK.t:skAir2();let t0=SKT0;for(const k of SK.runQ){const d=SKB[k][2];if(T>=t0&&T<t0+d){const p=(T-t0)/d,s=Math.sin(Math.PI*p);
+   if(k==='bar'){P.bar=p;P.hands=s}else if(k==='nof')P.nof=s;else if(k==='can')P.can=s;else if(k==='whip'){P.whip=p;P.lift=s}else if(k==='sup')P.sup=s;else if(k==='360')P.turn=p;else if(k==='flip'){P.rot=p;P.cr=.45*s}}t0+=d}}
+ if(SK.ph==='land'){if(SK.fit||SK.runMode==='pit')P.cr=Math.max(P.cr,.5*Math.max(0,1-SK.t/.45));else{P.off=1;P.run=SK.t}}
+ return P}
+const skAir2=()=>SKZ[SK.runSize][1];
+function skRiderAt(C){// returns x, y, angle (radians, nose up positive)
+ if(SK.ph==='roll'){const u=Math.min(1,SK.t/SKROLL),x=-1.2+(C.Lx+1.2)*u**1.7;return[x,skY(C,x),skSlope(C,x)]}
+ if(SK.ph==='air'){const t=Math.min(1,SK.t/C.A),x=C.Lx+(C.Px-C.Lx)*t,y=C.Ly+(C.Py-C.Ly)*t+4*C.H*t*(1-t),sl=((C.Py-C.Ly)+4*C.H*(1-2*t))/(C.Px-C.Lx);return[x,y,Math.atan(sl)*.55]}
+ if(SK.ph==='land'){const k=Math.min(1,SK.t/SKLAND),e=1-(1-k)**2;
+  if(C.pit){const x=C.Px+.7*e;return[x,-.2-.55*Math.min(1,SK.t/.5),0]}
+  const x=C.Px+(SK.fit?5.5:3)*e;return[x,skY(C,x),SK.fit?skSlope(C,x):0]}
+ return[-1.2,2.4,0]}
+// seeded decorations
+function skRng(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function skDraw(){const c=$('#skcv');if(!c)return;const W=c.clientWidth,H=c.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!H)return;
+ if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+ const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);const C=skCourse(),S=Math.min(W/10,H*.8/5.8),FY=H*.8,vis=W/S;
+ const[rx,ry,ra]=skRiderAt(C);let cam=rx-vis*.36;cam=Math.max(-3.2,Math.min(C.end-vis+1,cam));SK.cam=cam;
+ const X=(wx,f=1)=>(wx-cam*f)*S,Y=wy=>FY-wy*S,now=performance.now()/1000;
+ // warehouse wall and ceiling (slower, so it feels far away)
+ const bg=x.createLinearGradient(0,0,0,FY);bg.addColorStop(0,'#141a30');bg.addColorStop(1,'#2a3048');x.fillStyle=bg;x.fillRect(0,0,W,FY);
+ x.strokeStyle='#ffffff0d';x.lineWidth=1;for(let wy=.4;wy<5.6;wy+=.4){x.beginPath();x.moveTo(0,Y(wy));x.lineTo(W,Y(wy));x.stroke()}
+ const f=.5,b0=cam*f-4;
+ for(let k=Math.floor(b0/3)*3;k<b0+vis+6;k+=3){const a=X(k,f),w=2*S;x.fillStyle='#31477a';x.fillRect(a,Y(5.2),w,.7*S);x.fillStyle='#5f7fbf55';x.fillRect(a+2,Y(5.2)+2,w-4,.7*S*.45);x.fillStyle='#141a30';for(let m=1;m<4;m++)x.fillRect(a+w*m/4-1,Y(5.2),2,.7*S)}
+ x.strokeStyle='#4b5675';x.lineWidth=Math.max(1,S*.05);x.beginPath();for(let k=Math.floor(b0/1.5)*1.5;k<b0+vis+4;k+=1.5){x.moveTo(X(k,f),Y(5.6));x.lineTo(X(k+.75,f),Y(6.1));x.lineTo(X(k+1.5,f),Y(5.6))}x.stroke();
+ {const r=skRng(7);for(let i=0;i<220;i++){const wx=r()*60-6,wy=5.35+r()*.8,a=X(wx,f);if(a<-10||a>W+10){r();continue}x.fillStyle=['#ff4fd8','#41b6ff','#ffcf3a','#8ad53c','#ff7a1a'][Math.floor(r()*5)]+'aa';x.beginPath();x.arc(a,Y(wy),S*(.03+r()*.05),0,7);x.fill()}}
+ for(let k=Math.floor(b0/8)*8;k<b0+vis+9;k+=8){const a=X(k,f);x.fillStyle='#38435f';x.fillRect(a-S*.12,0,S*.24,FY);x.fillStyle='#4a5677';x.fillRect(a-S*.2,0,S*.06,FY);x.fillRect(a+S*.14,0,S*.06,FY)}
+ // background ramps: pyramid moguls, the vert ramp, a mini ramp
+ x.fillStyle='#3f3428';for(const k of[9,10.6,12.2]){x.beginPath();x.moveTo(X(k,f),Y(0));x.lineTo(X(k+.8,f),Y(.8));x.lineTo(X(k+1.6,f),Y(0));x.fill()}
+ {const v=19;x.fillStyle='#46392a';x.fillRect(X(v,f),Y(3.4),7*S,3.4*S);
+  x.fillStyle='#2a3048';x.beginPath();x.moveTo(X(v+.3,f),Y(3.4));for(let i=0;i<=24;i++){const a=Math.PI*i/24;x.lineTo(X(v+3.5-3.2*Math.cos(a),f),Y(3.4-3.1*Math.sin(a)))}x.lineTo(X(v+6.7,f),Y(3.4));x.closePath();x.fill();
+  x.fillStyle='#9aa3b5';x.fillRect(X(v,f),Y(3.45),.35*S,.08*S);x.fillRect(X(v+6.65,f),Y(3.45),.35*S,.08*S)}
+ x.fillStyle='#46392a';{const m=30;x.beginPath();x.moveTo(X(m,f),Y(1.2));x.quadraticCurveTo(X(m+1,f),Y(0),X(m+2.5,f),Y(0));x.quadraticCurveTo(X(m+4,f),Y(0),X(m+5,f),Y(1.2));x.lineTo(X(m+5,f),Y(0));x.lineTo(X(m,f),Y(0));x.closePath();x.fill()}
+ // party: banner, DJ booth, string lights, balloons
+ {const a=X(1.5,f),w=7*S;x.fillStyle='#ffcf3a';x.fillRect(a,Y(3.55),w,.65*S);x.fillStyle='#b07400';x.beginPath();x.moveTo(a,Y(3.55));x.lineTo(a-.4*S,Y(3.22));x.lineTo(a,Y(2.9));x.fill();x.beginPath();x.moveTo(a+w,Y(3.55));x.lineTo(a+w+.4*S,Y(3.22));x.lineTo(a+w,Y(2.9));x.fill();
+  x.fillStyle='#1b1b1b';x.font=`800 italic ${Math.round(S*.42)}px TCDisplay,TCSans,system-ui,sans-serif`;x.textAlign='center';x.fillText('RORY’S SCOOTER PARTY',a+w/2,Y(3.07));x.textAlign='start'}
+ {const d=X(14.5,f);x.fillStyle='#222839';x.fillRect(d,Y(1.1),2.4*S,1.1*S);x.fillStyle='#0d1020';for(const o of[-.9,2.5]){x.fillRect(d+o*S,Y(1.9),.8*S,1.9*S);x.fillStyle='#2f3650';x.beginPath();x.arc(d+(o+.4)*S,Y(1.35),.28*S,0,7);x.arc(d+(o+.4)*S,Y(.6),.22*S,0,7);x.fill();x.fillStyle='#0d1020'}
+  x.fillStyle='#ffffffcc';x.font=`700 ${Math.round(S*.26)}px TCSans,system-ui,sans-serif`;x.textAlign='center';x.fillText('DJ',d+1.2*S,Y(.55));x.textAlign='start';
+  for(let i=0;i<5;i++){x.fillStyle=['#ff4fd8','#41b6ff','#ffcf3a','#8ad53c','#ff7a1a'][(i+Math.floor(now*2))%5];x.fillRect(d+(.2+i*.42)*S,Y(1.05),.3*S,.12*S)}}
+ x.lineWidth=1;for(let k=Math.floor(b0/8)*8;k<b0+vis+9;k+=8){const a=X(k,f),b=X(k+8,f);x.strokeStyle='#ffffff40';x.beginPath();x.moveTo(a,Y(4.7));x.quadraticCurveTo((a+b)/2,Y(3.95),b,Y(4.7));x.stroke();
+  for(let i=1;i<16;i++){const u=i/16,px=a+(b-a)*u,py=(1-u)**2*Y(4.7)+2*u*(1-u)*Y(3.95)+u*u*Y(4.7);const on=calm()||((i+Math.floor(now*3))%4)!==0;x.fillStyle=on?['#ffcf3a','#ff4fd8','#41b6ff','#8ad53c'][i%4]:'#555';x.beginPath();x.arc(px,py+3,Math.max(2,S*.06),0,7);x.fill()}}
+ for(const[bx,by,bc]of[[.5,2.5,'#ff4fd8'],[.85,2.75,'#ffcf3a'],[1.15,2.4,'#41b6ff'],[9.1,2.55,'#ffcf3a'],[9.45,2.8,'#8ad53c']]){const a=X(bx,f),bb=Y(by)+(calm()?0:Math.sin(now*1.5+bx)*2);x.strokeStyle='#ffffff66';x.beginPath();x.moveTo(a,bb+.25*S);x.lineTo(a+3,bb+.9*S);x.stroke();x.fillStyle=bc;x.beginPath();x.ellipse(a,bb,.2*S,.25*S,0,0,7);x.fill();x.fillStyle='#ffffff55';x.beginPath();x.arc(a-.07*S,bb-.08*S,.05*S,0,7);x.fill()}
+ x.fillStyle='#ffffff1c';x.font=`800 italic ${Math.round(S*.62)}px TCDisplay,TCSans,system-ui,sans-serif`;x.fillText('CANTON · BALTIMORE',X(8.4,f),Y(1.75));
+ // floor
+ x.fillStyle='#565a68';x.fillRect(0,FY,W,H-FY);x.strokeStyle='#4a4e5b';x.lineWidth=1;for(let k=Math.floor(cam/3)*3;k<cam+vis+3;k+=3){x.beginPath();x.moveTo(X(k),FY);x.lineTo(X(k)-12,H);x.stroke()}
+ // course: deck, drop-in, kicker, then the foam pit or the landing ramp
+ const WOOD='#c99a5b',SIDE='#8a6436',EDGE='#5e4120',poly=pts=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b)));x.closePath()};
+ const surf=(a,b,fn,n=24)=>{const p=[];for(let i=0;i<=n;i++){const wx=a+(b-a)*i/n;p.push([wx,fn(wx)])}return p};
+ poly([[-6,2.4],[0,2.4],[0,0],[-6,0]]);x.fillStyle=SIDE;x.fill();x.fillStyle=WOOD;x.fillRect(X(-6),Y(2.4),6*S,.1*S);
+ x.strokeStyle='#ffffff10';for(let k=-5.5;k<0;k+=1.2){x.beginPath();x.moveTo(X(k),Y(2.3));x.lineTo(X(k),Y(0));x.stroke()}
+ poly([...surf(0,3.2,w=>skY(C,w)),[3.2,0],[0,0]]);x.fillStyle=SIDE;x.fill();x.strokeStyle=WOOD;x.lineWidth=Math.max(2,S*.09);x.beginPath();surf(0,3.2,w=>skY(C,w)).forEach(([a,b],i)=>i?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b)));x.stroke();
+ x.fillStyle='#b8c0cf';x.fillRect(X(-.08),Y(2.48),.16*S,.12*S);
+ if(C.pit){poly([...surf(6,C.Lx,w=>skY(C,w)),[C.Lx,0]]);x.fillStyle=SIDE;x.fill();x.strokeStyle=WOOD;x.beginPath();surf(6,C.Lx,w=>skY(C,w)).forEach(([a,b],i)=>i?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b)));x.stroke();
+  x.fillStyle='#1f3c8f';x.fillRect(X(C.p0)-.3*S,Y(.3),.3*S,H);x.fillRect(X(C.p1),Y(.3),.3*S,H);x.fillStyle='#2f56c4';x.fillRect(X(C.p0)-.3*S,Y(.3),.3*S,.08*S);x.fillRect(X(C.p1),Y(.3),.3*S,.08*S);
+  const r=skRng(11),cs=['#ffcf3a','#41b6ff','#ff4fd8','#8ad53c','#ffffff','#ff7a1a'],q=.36;for(let wx=C.p0;wx<C.p1-.05;wx+=q)for(let wy=-.15;wy>-1.6;wy-=q){const j=(r()-.5)*.08;x.fillStyle=cs[Math.floor(r()*6)];x.save();x.translate(X(wx+q/2),Y(wy-q/2));x.rotate(j*4);x.fillRect(-q*S/2+1,-q*S/2+1,q*S-2,q*S-2);x.restore()}
+  x.fillStyle='#ffffffcc';x.font=`800 ${Math.round(S*.3)}px TCSans,system-ui,sans-serif`;x.fillText('FOAM PIT',X(C.p0+.2),Y(.55))}
+ else{const top=surf(6,C.Lx,w=>skY(C,w)).concat([[C.top,C.hk]],surf(C.top,C.lend,w=>skY(C,w),12));poly([...top,[C.lend,0],[6,0]]);x.fillStyle=SIDE;x.fill();x.strokeStyle=WOOD;x.beginPath();top.forEach(([a,b],i)=>i?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b)));x.stroke();
+  x.strokeStyle='#ffffff14';x.lineWidth=1;for(let k=6.6;k<C.lend-.3;k+=1.2){x.beginPath();x.moveTo(X(k),Y(Math.max(0,skY(C,k)-.08)));x.lineTo(X(k),Y(0));x.stroke()}
+  const q0=C.end-2.6;poly([...surf(q0,C.end,w=>2.4*((w-q0)/2.6)**2),[C.end,0]]);x.fillStyle=SIDE;x.fill();x.fillStyle='#b8c0cf';x.fillRect(X(C.end)-.1*S,Y(2.5),.16*S,.12*S)}
+ x.lineWidth=1;
+ // rider and particles
+ for(const p of SK.parts){x.save();x.translate(X(p.x),Y(p.y));x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-.14*S,-.14*S,.28*S,.28*S);x.restore()}
+ const P=skPose(),R=S*1.75;
+ if(P.off){const k=Math.min(1,SK.t/SKLAND),sx=rx+1.4+2.2*(1-(1-k)**2);skScooter(x,X(sx),Y(skY(C,sx))-0,R,{bar:0,whip:0},-.35*Math.min(1,SK.t*2))}
+ skRider(x,X(rx),Y(ry),ra,P,R,C.pit&&SK.ph==='land');
+ if(C.pit&&SK.ph==='land'){const r=skRng(5),cs=['#ffcf3a','#41b6ff','#ff4fd8','#8ad53c','#ffffff'],q=.36;for(let wx=rx-1;wx<rx+1;wx+=q)for(let wy=-.12;wy>-1.8;wy-=q){x.fillStyle=cs[Math.floor(r()*5)];x.fillRect(X(wx)+1,Y(wy)+1,q*S-2,q*S-2)}}
+ for(const p of SK.pops){const k=p.t/1.4;x.globalAlpha=1-k*k;x.fillStyle=p.big?'#ffcf3a':'#ffffff';x.strokeStyle='#0b1026';x.lineWidth=4;x.font=`800 italic ${Math.round((p.big?.75:.55)*S)}px TCDisplay,TCSans,system-ui,sans-serif`;x.textAlign='center';const ty=Y(ry)-1.9*R-k*40;x.strokeText(p.txt,X(rx),ty);x.fillText(p.txt,X(rx),ty);x.textAlign='start';x.globalAlpha=1}}
+function skScooter(x,sx,sy,R,P,ang){x.save();x.translate(sx,sy);x.scale(R,-R);x.rotate(ang||0);skScooterParts(x,P);x.restore()}
+function skScooterParts(x,P){const th=P.whip*2*Math.PI,cw=Math.cos(th),rear=.26-.54*cw;
+ const wheel=(wx)=>{x.fillStyle='#f5f7fb';x.beginPath();x.arc(wx,.07,.07,0,7);x.fill();x.fillStyle='#2a2f3c';x.beginPath();x.arc(wx,.07,.03,0,7);x.fill()};
+ wheel(.24);if(Math.abs(cw)>.2)wheel(.26-.5*cw);
+ x.lineCap='round';x.strokeStyle='#1b1b1b';x.lineWidth=.05+.07*(1-Math.abs(cw));x.beginPath();x.moveTo(.26,.11);x.lineTo(rear,.11);x.stroke();x.strokeStyle='#ffcf3a';x.lineWidth=.018;x.beginPath();x.moveTo(.24,.135);x.lineTo(rear+.02*Math.sign(cw||1),.135);x.stroke();
+ x.strokeStyle='#cfd6e6';x.lineWidth=.035;x.beginPath();x.moveTo(.25,.08);x.lineTo(.2,.86);x.stroke();
+ const ph=P.bar*2*Math.PI,s=Math.sin(ph);x.lineWidth=.03;x.beginPath();x.moveTo(.2-.22*s,.86);x.lineTo(.2+.22*s,.86);x.stroke();x.fillStyle='#1b1b1b';for(const e of[-1,1]){x.beginPath();x.arc(.2+e*.22*s,.86,.03,0,7);x.fill()}}
+function skIK(a,b,l1,l2,dir){const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.min(Math.hypot(dx,dy),l1+l2-.001)||.001,k=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-k*k)),mx=a[0]+k*dx/d,my=a[1]+k*dy/d;return[mx-dir*h*dy/d,my+dir*h*dx/d]}
+function skRider(x,sx,sy,ang,P,R,sunk){x.save();x.translate(sx,sy);x.scale(R,-R);
+ if(!P.off){x.rotate(ang);if(P.rot){x.translate(0,.6);x.rotate(P.rot*2*Math.PI);x.translate(0,-.6)}const tc=Math.cos(P.turn*2*Math.PI);if(P.turn)x.scale(Math.sign(tc)*Math.max(.08,Math.abs(tc)),1)}
+ const lp=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],cr=P.cr;
+ let fR=[-.14,.135],fF=[.06,.135],hip=[-.05,.66-cr*.14],sh=[.05,1-cr*.12],hd=[.09,1.17-cr*.12],hand=[.2,.86];
+ if(P.lift){fR=[fR[0],fR[1]+.24*P.lift];fF=[fF[0],fF[1]+.24*P.lift];hip=[hip[0],hip[1]+.08*P.lift]}
+ if(P.nof){fR=lp(fR,[-.5,.42],P.nof);fF=lp(fF,[.4,.38],P.nof)}
+ if(P.can)fF=lp(fF,[.42,.5],P.can);
+ if(P.sup){fR=lp(fR,[-.8,.86],P.sup);fF=lp(fF,[-.68,.76],P.sup);hip=lp(hip,[-.36,.8],P.sup);sh=lp(sh,[.02,.93],P.sup);hd=lp(hd,[.13,1],P.sup)}
+ if(P.hands)hand=lp(hand,[.12,1.04],P.hands);
+ if(P.off){const ph=P.run*14,a=Math.min(1,P.run*1.2);fR=[-.1+.16*Math.sin(ph),.02+.09*Math.max(0,Math.cos(ph))];fF=[.05-.16*Math.sin(ph),.02+.09*Math.max(0,-Math.cos(ph))];hip=[-.02,.6];sh=[.06,.95];hd=[.1,1.12];hand=lp([.2,.86],[.3,.7],a)}
+ else skScooterParts(x,P);
+ const limb=(a,m,b,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(...a);x.lineTo(...m);x.lineTo(...b);x.stroke()};
+ const shirt=lc(me().team&&RT[me().team]?me().team:'A'),kR=skIK(hip,fR,.27,.27,1),kF=skIK(hip,fF,.27,.27,1),eB=skIK(sh,hand,.2,.2,-1);
+ limb(hip,kR,fR,.1,'#1d2440');x.fillStyle='#ececec';x.fillRect(fR[0]-.05,fR[1]-.015,.12,.05);
+ limb(sh,eB,[hand[0]-.03,hand[1]-.01],.08,shirt);
+ x.strokeStyle=shirt;x.lineWidth=.22;x.lineCap='round';x.beginPath();x.moveTo(...hip);x.lineTo(sh[0],sh[1]-.04);x.stroke();
+ limb(hip,kF,fF,.105,'#273152');x.fillStyle='#3a3a3a';x.beginPath();x.arc(kF[0]+.02,kF[1],.05,0,7);x.fill();x.fillStyle='#f5f7fb';x.fillRect(fF[0]-.05,fF[1]-.015,.13,.05);
+ limb(sh,eB,hand,.085,shirt);x.fillStyle='#3a3a3a';x.beginPath();x.arc(eB[0],eB[1],.04,0,7);x.fill();x.fillStyle='#1b1b1b';x.beginPath();x.arc(hand[0],hand[1],.035,0,7);x.fill();
+ x.fillStyle='#ffcf3a';x.beginPath();x.arc(hd[0],hd[1],.13,0,7);x.fill();x.fillStyle='#0b1026';x.beginPath();x.moveTo(hd[0]+.02,hd[1]+.02);x.lineTo(hd[0]+.14,hd[1]+.02);x.lineTo(hd[0]+.12,hd[1]-.09);x.lineTo(hd[0]+.02,hd[1]-.1);x.closePath();x.fill();
+ x.strokeStyle='#b07400';x.lineWidth=.02;x.beginPath();x.arc(hd[0],hd[1],.13,Math.PI*.35,Math.PI*1.05);x.stroke();
+ x.restore()}
+function skLoop(ts){if(!SK.on)return;SK.raf=requestAnimationFrame(skLoop);const dt=SK.lt?Math.min(.05,(ts-SK.lt)/1000):0;SK.lt=ts;skStep(dt);skDraw()}
+
 /* ---------- tick ---------- */
 function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?(LIVE.lag>60?`Live · ${c} trains · may be late`:`Live · ${c} trains`):`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet();if(RACE.on)tickRace()}
 
 fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{$('#load').textContent='Could not load the timetable. Try reloading the page.';console.error(e)});
 // Test hook: only under browser automation (navigator.webdriver), so the release checks can read game state.
-if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,RACE,CAB,BL,DSP,findRace,findT,details,trainsNow,openCab,get SIDX(){return SIDX},spotOK,decCode,encCode,me,today,BUILD,gseq,dest,base,get D(){return D},get PAT(){return PAT},get ST(){return ST},get GROUPS(){return GROUPS},get GOF(){return GOF},get LAND(){return LAND}});
+if(navigator.webdriver)window.TC_TEST=Object.freeze({SP,MAP,RND,PROG,RACE,CAB,BL,DSP,SK,findRace,findT,details,trainsNow,openCab,get SIDX(){return SIDX},spotOK,decCode,encCode,me,today,BUILD,gseq,dest,base,get D(){return D},get PAT(){return PAT},get ST(){return ST},get GROUPS(){return GROUPS},get GOF(){return GOF},get LAND(){return LAND}});
 }

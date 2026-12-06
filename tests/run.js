@@ -408,6 +408,56 @@ async function checkRound5(browser) {
   await p.context().close();
 }
 
+
+async function checkSkate(browser) {
+  console.log('Scooter party');
+  const p = await newPage(browser, { bypassCSP: true });
+  await p.addScriptTag({ content: AXE });
+  const audit = async label => {
+    const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(x => `${x.id} (${x.nodes.length})`));
+    v.length ? fail('a11y', `${label}: ${v.join(', ')}`) : ok(`${label}: no accessibility violations`);
+  };
+  const S = () => p.evaluate(() => ({ ph: TC_TEST.SK.ph, msg: TC_TEST.SK.res && TC_TEST.SK.res.msg, score: TC_TEST.SK.score, runs: TC_TEST.SK.runs, over: TC_TEST.SK.over, stars: TC_TEST.PROG.stars, skl: TC_TEST.PROG.skl.slice() }));
+  const ride = async () => { await p.click('#skGo'); for (let i = 0; i < 60; i++) { await p.clock.runFor(250); await p.waitForTimeout(15); const s = await S(); if (s.ph === 'ready' && s.msg) return s; } return S(); };
+  await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-x=sk]'); await p.waitForTimeout(400);
+  (await p.isVisible('#skcv')) && (await p.evaluate(() => TC_TEST.SK.mode)) === 'pit' ? ok('scooter party opens in the foam pit when no tricks are learned') : fail('skate', 'did not open in the foam pit');
+  await audit('scooter party');
+  await p.click('#skP button[data-m="ramp"]');
+  (await p.$$eval('#skP .sk-tr button', b => b.every(x => x.disabled && /foam pit/.test(x.textContent)))) ? ok('on the ramp, tricks stay locked until learned in the foam pit') : fail('skate', 'ramp tricks not locked');
+  await p.click('#skP button[data-m="pit"]'); await p.click('#skP button[data-z="1"]'); await p.click('#skP button[data-k="whip"]');
+  /Fits!/.test(await p.textContent('#skP .sk-air')) ? ok('air meter: a tailwhip fits a medium jump') : fail('skate', 'air meter wrong for tailwhip');
+  const s0 = await S(); let r = await ride();
+  r.skl.includes('whip') && r.stars === s0.stars + 1 && /learned Tailwhip/.test(r.msg) ? ok('landing a tailwhip in the foam pit learns it (+1 star)') : fail('skate', `foam pit run: ${JSON.stringify(r)}`);
+  await p.click('#skP .chip[data-i="0"]'); await p.click('#skP button[data-z="0"]');
+  for (const k of ['flip', 'whip']) await p.click(`#skP button[data-k="${k}"]`);
+  /Too much/.test(await p.textContent('#skP .sk-air')) ? ok('air meter warns when the tricks need more air than the jump') : fail('skate', 'no too-much warning');
+  r = await ride();
+  !r.skl.includes('flip') && /Splash/.test(r.msg) ? ok('too many tricks over the pit: soft splash, nothing learned, try again') : fail('skate', `splash run: ${JSON.stringify(r)}`);
+  await p.click('#skP button[data-m="ramp"]');
+  (await p.evaluate(() => TC_TEST.SK.q.join())) === 'whip' ? ok('switching to the ramp drops tricks not learned yet') : fail('skate', 'unlearned trick kept on the ramp');
+  r = await ride();
+  r.score === 200 && r.runs === 1 && /Landed it/.test(r.msg) ? ok('a tailwhip on the ramp scores 200 points') : fail('skate', `ramp run: ${JSON.stringify(r)}`);
+  await p.click('#skP button[data-k="whip"]'); await p.click('#skP button[data-k="whip"]');
+  r = await ride();
+  r.score === 200 && r.runs === 2 && /Almost/.test(r.msg) ? ok('too much on a small jump: hop off, no points lost') : fail('skate', `bail run: ${JSON.stringify(r)}`);
+  await p.click('#skP .chip[data-i="2"]'); await p.click('#skP button[data-z="2"]');
+  r = await ride();
+  r.score === 1000 && /Double whip/.test(r.msg) ? ok('a double whip on the big jump scores (200 + 200) × 2') : fail('skate', `combo run: ${JSON.stringify(r)}`);
+  const st0 = (await S()).stars;
+  for (let i = 0; i < 7; i++) r = await ride();
+  const fin = await p.evaluate(() => [TC_TEST.PROG.skb, TC_TEST.PROG.skp]);
+  r.over >= 1 && r.runs === 10 && fin[0] === r.score && fin[1] === 1 && r.stars === st0 + r.over && /Party’s over/.test(await p.textContent('#skP')) ? ok(`10 ramp runs end the party: ${r.score} points, ${r.over} star(s), best score saved`) : fail('skate', `party end: ${JSON.stringify(r)} ${fin}`);
+  await audit('scooter party summary');
+  const kept = await p.evaluate(() => { const o = TC_TEST.decCode(TC_TEST.encCode(TC_TEST.me())).prog; const bad = { id: 'x', prog: { skl: ['whip', '<img>', 'whip', 'flip'], skb: -5 } };
+    const b = TC_TEST.decCode('TC1-' + btoa(JSON.stringify(bad)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')).prog;
+    return o.skl.includes('whip') && o.skb > 0 && b.skl.join() === 'whip,flip' && b.skb === 0; });
+  kept ? ok('save codes keep learned tricks and clean bad ones') : fail('skate', 'save code check failed');
+  await p.click('#skX');
+  (await p.isHidden('#skv')) && !(await p.evaluate(() => TC_TEST.SK.on)) ? ok('leaving the park closes it') : fail('skate', 'did not close');
+  p.errors.length ? fail('skate', p.errors.join(' | ')) : ok('no page errors');
+  await p.context().close();
+}
+
 async function checkAccessibility(browser) {
   console.log('Accessibility (WCAG 2.2 AA, axe-core) and security policy');
   const p = await newPage(browser, { bypassCSP: true });
@@ -440,7 +490,7 @@ async function checkAccessibility(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
-  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkRound5, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
+  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkRound5, checkSkate, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
     try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n').slice(0, process.env.ONLY ? 4 : 1).join(' ')); }
   }
   await browser.close();

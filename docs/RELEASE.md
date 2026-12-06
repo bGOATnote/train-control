@@ -15,6 +15,7 @@
 - [ ] Cab ride: next stop matches the feed; arriving switches to "Now at"; leaving closes it
 - [ ] Line builder: tapped stations, name and color are saved and kept in save codes; bad line data is cleaned
 - [ ] Dispatcher: hold toggles; 10 trains delivered; 1 to 3 stars
+- [ ] Scooter party: ramp tricks locked until landed over the foam pit; air meter; points and combos; too much for the jump costs nothing; 10 ramp runs end the party
 - [ ] By hand after data changes: `python3 tools/audit_stations.py` reports every station matching the MTA list
 - [ ] Page contacts only its own site and the MTA feed; Content-Security-Policy in force; no page errors
 

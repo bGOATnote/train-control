@@ -35,4 +35,5 @@ Live NYC subway game for a 7-year-old subway expert and his cousins. Static site
 - No cartoon faces; the look follows toys for ages 7 to 9 (chrome crest, collector cards).
 - The birthday surprise (gold 7, golden eagle crest) opens on launch until `BDAY_END` in app.js; after that only the Gold 7 card replays it.
 - The dispatcher is a simulation with no timer or time limit; keep it that way.
+- Scooter Party is modeled on an indoor warehouse skate park in Baltimore. Do not use that business's name or logo. Tricks are learned over the foam pit before the ramp; a missed trick never costs points.
 - Every question must be answerable with exactly the options shown and must be readable aloud.

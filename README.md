@@ -22,6 +22,7 @@ A live NYC subway game for a young subway expert. Every train in the system, mov
 - **Cab ride** (Games, or "Ride in the cab" on any train): the view out the front window of a real train, with the platform sliding in at each stop, spoken announcements, an original door chime, the next stops and transfers.
 - **Build a line** (Games): tap stations on the real map to draw a new line, name it (one or two letters or numbers) and pick its color. It shows stops, miles, boroughs and the lines it connects with. Up to 6 saved lines per player, kept in save codes.
 - **Dispatcher** (Games, age 9+): run 8 real stations of a line. Send 10 trains and keep them spread out; tap a train to hold it. Passengers pile up when gaps are long and trains bunch when they are short. No timer; 1 to 3 stars for even spacing.
+- **Scooter Party** (Games): a side-view warehouse skate park in Canton, Baltimore, modeled on an indoor park there: plywood ramps, a foam pit, a vert ramp and pyramid moguls in the back, paintball-spattered ceiling, DJ booth, string lights and a "Rory's Scooter Party" banner. The rider is 7, in a helmet and pads. He plans up to 3 tricks (Bar spin, No-footer, Can-can, Tailwhip, Superman, 360, Backflip) and picks a small, medium or big jump; an air meter shows if they fit. A trick must be landed over the foam pit (+1 star) before it can be done on the ramp for points. Combos multiply points. Too much for the jump means a soft splash or hopping off, never a penalty. A party is 10 ramp runs, 1 to 3 stars.
 - **Players**: each nephew picks his name and favorite line and gets his own stars, cards, level and skill history. *My progress* (on the Games screen) shows days played, rounds, best round, first-try accuracy per game and the line cards collected.
 - **Saving**: progress saves on the device automatically. A save code (Grown-ups corner) moves a player to another phone or iPad. On iPhone/iPad, use the Home Screen app so Safari doesn't clear the data.
 - **Grown-ups corner**: a "This week" report (days played, rounds, first-try accuracy, what he does well, one skill to practice together with a specific tip), read-aloud, sound, calm mode, an optional break suggestion after a set number of rounds, and what each game practices.
@@ -30,7 +31,7 @@ Design follows the American Academy of Pediatrics' guidance on child-centered di
 
 ## Checks and release
 
-Every push runs `tests/run.js` in GitHub Actions (live-feed decoding, all 270 game questions, players and backups, the birthday surprise, race, cab ride, line builder and dispatcher, WCAG 2.2 AA accessibility, and a privacy check that the page talks only to itself and the MTA). The site deploys only when every check passes. See `docs/RELEASE.md` for the checklist and `CLAUDE.md` for the project rules.
+Every push runs `tests/run.js` in GitHub Actions (live-feed decoding, all 270 game questions, players and backups, the birthday surprise, race, cab ride, line builder, dispatcher and scooter party, WCAG 2.2 AA accessibility, and a privacy check that the page talks only to itself and the MTA). The site deploys only when every check passes. See `docs/RELEASE.md` for the checklist and `CLAUDE.md` for the project rules.
 
 ## How it works
 

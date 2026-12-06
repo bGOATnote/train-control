@@ -586,6 +586,33 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
 .dsend{margin-top:8px}.dsend .btn{flex:1}
 .dstat .pill{font-size:14px;padding:5px 12px}
 @media (prefers-reduced-motion:reduce){.bday::before,.bd-crest,.spk,.rtn{animation:none;transition:none}}
+
+/* scooter party */
+.skv{position:fixed;inset:0;z-index:45;background:#05070d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.skv[hidden]{display:none}
+.sk-top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#0c132a;border-bottom:1px solid var(--ln);color:var(--gold)}
+.sk-top .ct{flex:1;color:var(--ink)}.sk-top h2{margin:0;font-size:20px;font-weight:800;line-height:1.15}.sk-top p{margin:2px 0 0;font-size:14px;color:var(--dim)}
+.sk-top .ib{color:var(--ink)}
+.sk-win{flex:1;min-height:200px;position:relative}
+#skcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sk-pan{flex:none;background:var(--bg);padding:10px 12px 12px;max-height:56%;overflow:auto;border-top:3px solid var(--gold)}
+.sk-row{display:flex;gap:8px;flex-wrap:wrap}
+.sk-row .seg{box-shadow:none}.sk-row .seg button{min-height:44px;padding:0 11px}
+.sk-air{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;font-weight:700}
+.sk-bar{flex:1;height:12px;border-radius:6px;background:var(--pn2);overflow:hidden}
+.sk-bar i{display:block;height:100%;background:var(--ok);border-radius:6px;transition:width .2s}
+.sk-bar i.over{background:var(--no)}
+.sk-air b.ok{color:var(--ok)}.sk-air b.no{color:#ff8a8d}
+.sk-q{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:44px;margin-top:6px;font-size:15px}
+.sk-q .chip{min-height:40px;padding:0 12px;border-radius:99px;background:var(--gold);color:#1b1b1b;font-weight:800;font-size:15px}
+.sk-tr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.sk-tr button{min-height:54px;border-radius:14px;background:var(--pn2);border:1px solid var(--ln);text-align:left;padding:5px 8px;display:grid;align-content:center}
+.sk-tr b{font-size:15px;font-weight:800;line-height:1.15}.sk-tr small{font-size:12px;line-height:1.2;color:#c3cadb}
+.sk-tr button:disabled,.sk-q .chip:disabled,.sk-row button:disabled{opacity:.55;cursor:default}
+.sk-go{margin-top:8px}.sk-go .btn{flex:1}
+.sk-msg{margin:8px 0 0;font-size:16px;font-weight:600;min-height:1.4em}
+.sk-sum{text-align:center;padding:6px 0}.sk-sum h2{font:800 italic 28px/1.1 TCDisplay,TCSans,system-ui,sans-serif;color:var(--gold);margin:6px 0}
+@media (min-width:700px){.sk-pan{padding:12px 20px 14px}.sk-tr{grid-template-columns:repeat(7,1fr)}}
 </style>
 </head>
 <body>
@@ -636,6 +663,7 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
 </nav>
 </div>
 <div class="dlg" id="dlg" hidden><form id="dlgF"><label for="nm">Who's running the trains?</label><input id="nm" maxlength="16" autocomplete="off" placeholder="First name"><p>It shows at the top and in the train announcements.</p><button class="btn go" type="submit">Save</button></form></div>
+<div class="skv" id="skv" role="dialog" aria-modal="true" aria-labelledby="skH" hidden></div>
 <div class="cabv" id="cabv" role="dialog" aria-modal="true" aria-labelledby="cabT" hidden></div>
 <div class="bday" id="bday" role="dialog" aria-modal="true" aria-labelledby="bdT" hidden></div>
 <div id="cf"></div>
