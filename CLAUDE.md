@@ -33,7 +33,7 @@ Live NYC subway game for a 7-year-old subway expert and his cousins. Static site
 - WCAG 2.2 AA must pass (contrast, tap targets of 24px or more; aim for 44px).
 - No timers, countdowns, "come back" nags, purchases or punishing streaks. Rounds are 10 questions. Wrong answers get a gentle retry.
 - No cartoon faces; the look follows toys for ages 7 to 9 (chrome crest, collector cards).
-- The birthday surprise (gold 7, golden eagle crest) opens on launch until `BDAY_END` in app.js; after that only the Gold 7 card replays it.
+- The birthday surprise (gold 7, golden eagle crest) opens on launch until `BDAY_END` in app.js; after that only the Skate Party Award card replays it. The award (Happy 7th) comes from the birthday gift or from finishing a Scooter Party, once per player.
 - The dispatcher is a simulation with no timer or time limit; keep it that way.
 - Scooter Party is modeled on an indoor warehouse skate park in Baltimore. Do not use that business's name or logo. Tricks are learned over the foam pit before the ramp; a missed trick never costs points.
 - Every question must be answerable with exactly the options shown and must be readable aloud.

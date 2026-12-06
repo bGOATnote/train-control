@@ -660,7 +660,7 @@ function renderDrive(){const el=$('#dv');
  const rs=ORDER.filter(r=>LINES[r]&&r!=='Z');
  const got=rs.filter(r=>PROG.lines.includes(r)).length;let html=`<div class="me">${mascot('happy',52)}<div style="flex:1"><b>Drive a train</b><div class="dim">Pick a line. Call out every stop in order. Finish a line to win its collector card!</div></div></div><p class="sub" style="margin-top:14px">Card collection: <b class="gold">${got} of ${rs.length}</b> lines</p><div class="lgrid" id="lg">${rs.map(r=>`<button data-r="${r}" class="${PROG.lines.includes(r)?'got':''}" aria-pressed="${r===DR.r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', card collected':''}">${badge(r,44)}</button>`).join('')}</div>`;
  if(DR.r){const ps=[...variants(DR.r,'0'),...variants(DR.r,'1')];html+=`<p class="sub" style="margin-top:18px">Which way?</p><div class="dirs">${ps.map(pi=>`<button class="op" data-p="${pi}">${badge(DR.r,34)}<span>${esc(gname(GOF[PAT[pi].st[0]]))} → <b>${esc(dest(PAT[pi]))}</b></span></button>`).join('')}</div>`}
- html+=PROG.bday?`<p class="sub" style="margin-top:18px">Bonus card</p>${bonusHTML()}`:'';
+ html+=PROG.bday?`<p class="sub" style="margin-top:18px">Award</p>${bonusHTML()}`:'';
  el.innerHTML=html;const bc=$('#bonusC');if(bc)bc.onclick=openBday;
  $('#lg').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);renderDrive();const d=$('.dirs');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})};
  el.querySelectorAll('.dirs .op').forEach(b=>b.onclick=()=>startRun(+b.dataset.p))}
@@ -728,7 +728,7 @@ function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PR
  <div class="score" style="margin-top:12px"><span class="pill">Days played <b>${PROG.days.length}</b></span><span class="pill">Rounds <b>${PROG.rounds}</b></span><span class="pill">Best round <b>${PROG.best}/10</b></span><span class="pill">Cards <b>${PROG.lines.length}/${rs.length}</b></span><span class="pill">Trains spotted <b>${PROG.spot}</b></span><span class="pill">Races called <b>${PROG.raceok}/${PROG.race}</b></span><span class="pill">Dispatcher best <b>${PROG.dspb?'★'.repeat(PROG.dspb):'–'}</b></span></div>
  <h3 class="sec">Skills</h3><div class="skills">${rows}</div>
  <h3 class="sec">Line cards</h3><div class="lgrid">${rs.map(r=>`<button class="${PROG.lines.includes(r)?'got':'nocard'}" data-r="${r}" aria-label="${esc(sayName(r))}${PROG.lines.includes(r)?', collected':', not yet'}">${badge(r,40)}</button>`).join('')}</div>
- <p class="cap" style="margin-top:10px;text-align:left">Drive a line to its last stop to win its card. Tap a line to drive it.</p>${PROG.bday?`<h3 class="sec">Bonus cards</h3>${bonusHTML()}`:''}
+ <p class="cap" style="margin-top:10px;text-align:left">Drive a line to its last stop to win its card. Tap a line to drive it.</p>${PROG.bday?`<h3 class="sec">Awards</h3>${bonusHTML()}`:''}
  <h3 class="sec">My lines</h3><div id="myls">${myLinesHTML()}</div>`;
  const bc=$('#bonusC');if(bc)bc.onclick=openBday;
  $('#myls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ed!=null)return startBuild(+b.dataset.ed);const i=+b.dataset.rm;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove';return}PROG.ml.splice(i,1);if(BL.edit===i){BL.edit=-1;BL.s=[]}else if(BL.edit>i)BL.edit--;saveProg();$('#myls').innerHTML=myLinesHTML()};
@@ -759,24 +759,24 @@ function eagleCrest(sz,small){
  <path d="M73 80H127V112C127 135 115 149 100 157C85 149 73 135 73 112Z" fill="url(#tcHolo)" stroke="none"/></g>
  <text x="101" y="141" text-anchor="middle" font-family="TCDisplay,TCSans,system-ui,sans-serif" font-style="italic" font-weight="800" font-size="66" fill="url(#tcGold)" stroke="#3d2700" stroke-width="2.4" paint-order="stroke">7</text>
  ${small?'':`<g stroke="#5c3a00" stroke-width="1.6" stroke-linejoin="round"><path d="M34 164H62V188H34L42 176Z M166 164H138V188H166L158 176Z" fill="#c8901a"/><path d="M48 160H152V182H48Z" fill="url(#tcGold)"/></g><text x="100" y="177" text-anchor="middle" font-family="TCSans,system-ui,sans-serif" font-weight="800" font-size="15" letter-spacing="4" fill="#3a2500">RORY</text>`}</svg>`}
-const goldCard=mini=>`<div class="tcard gold${mini?' mini':''}"><div class="tc-top"><span>BONUS CARD</span><b>★★★</b></div>${eagleCrest(mini?72:104,true)}<strong>Gold 7</strong><small>Rory’s 7th birthday<br>2026</small></div>`;
+const goldCard=mini=>`<div class="tcard gold${mini?' mini':''}"><div class="tc-top"><span>AWARD</span><b>★★★</b></div>${eagleCrest(mini?72:104,true)}<strong>Skate Party Award</strong><small>Happy 7th, Rory!<br>2026</small></div>`;
 function openBday(){const el=$('#bday'),got=!!PROG.bday;
  el.innerHTML=`<div class="bd-in"><button class="ib bdx" id="bdX" aria-label="Close">×</button>
  <div class="bd-crest">${eagleCrest(230)}<i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i></div>
  <h2 id="bdT">Happy 7th Birthday, Rory!</h2>
- <p>Seven years old and already a subway expert.${got?'':` There’s a gold card waiting${name?' for '+esc(name):''}.`}</p>
+ <p>Seven years old and already a subway expert.${got?'':` There’s a Skate Party Award waiting${name?' for '+esc(name):''}.`}</p>
  <div id="bdGift">${got?goldCard():''}</div>
  <div class="row" style="justify-content:center"><button class="btn go big" id="bdGo">${got?'Let’s ride!':'Open your gift'}</button></div></div>`;
  el.hidden=false;store.set('tc-bday-seen',today());
  $('#bdX').onclick=closeBday;el.onkeydown=e=>{if(e.key==='Escape')closeBday()};
  $('#bdGo').onclick=()=>{if(PROG.bday)return closeBday();PROG.bday=true;addStars(7);
-  $('#bdGift').innerHTML=goldCard()+'<p class="big2"><b class="gold">+7 ★</b></p>';$('#bdGo').textContent='Let’s ride!';yay();if(!calm())confetti(GOLDS);hush();say('You got the Gold 7 card and 7 stars. Happy birthday, Rory!');if(!DR.run)renderDrive()};
+  $('#bdGift').innerHTML=goldCard()+'<p class="big2"><b class="gold">+7 ★</b></p>';$('#bdGo').textContent='Let’s ride!';yay();if(!calm())confetti(GOLDS);hush();say('You got the Skate Party Award and 7 stars. Happy seventh, Rory!');if(!DR.run)renderDrive()};
  if(!calm())confetti(GOLDS);hush();say('Happy seventh birthday, Rory!');$('#bdGo').focus()}
 const GOLDS=['#ffcf3a','#ffe485','#e0a21c','#fff6c8','#b07400'];
 function closeBday(){$('#bday').hidden=true;hush();if($('#bdBan'))renderGames()}
 function mountCrest(){const c=$('.masc-h');if(!c||c.id==='crest')return;const b=document.createElement('button');b.className='masc-h bdc';b.id='crest';b.setAttribute('aria-label','Birthday surprise');b.innerHTML=eagleCrest(44,true);c.replaceWith(b);b.onclick=openBday}
-const bdayBanner=()=>bdayOn()?`<button class="bdban" id="bdBan">${eagleCrest(56,true)}<span><b>Happy 7th birthday, Rory!</b><small>${PROG.bday?'See your Gold 7 card':'Open your birthday gift'}</small></span></button>`:'';
-const bonusHTML=()=>PROG.bday?`<button class="bonus" id="bonusC">${goldCard(true)}<span><b>Bonus card</b>Gold 7, from Rory’s 7th birthday. Tap to see the surprise again.</span></button>`:'';
+const bdayBanner=()=>bdayOn()?`<button class="bdban" id="bdBan">${eagleCrest(56,true)}<span><b>Happy 7th birthday, Rory!</b><small>${PROG.bday?'See your Skate Party Award':'Open your birthday gift'}</small></span></button>`:'';
+const bonusHTML=()=>PROG.bday?`<button class="bonus" id="bonusC">${goldCard(true)}<span><b>Skate Party Award</b>Happy 7th, Rory! Tap to see the surprise again.</span></button>`:'';
 
 /* train race: two real trains heading to the same station; guess which gets there first */
 const RACE={on:false,L:[]};
@@ -1030,7 +1030,7 @@ function openSkate(){hush();const el=$('#skv');
 function closeSkate(){SK.on=false;cancelAnimationFrame(SK.raf);$('#skv').hidden=true;$('#skv').innerHTML='';hush();if($('#qz .tiles'))renderGames()}
 function skPanel(){const P=$('#skP');if(!P)return;const busy=SK.ph==='roll'||SK.ph==='air'||SK.ph==='land',pit=SK.mode==='pit',need=skNeed(SK.q),air=skAir(),pct=Math.min(100,Math.round(need/(air-SKPAD)*100)),fit=skFits(SK.q);
  $('#skS').textContent=pit?'Foam pit practice':`Ramp · run ${Math.min(SK.runs+(busy?1:0),SKRUNS)} of ${SKRUNS} · ${SK.score.toLocaleString()} points`;
- if(SK.over){const st=SK.over;P.innerHTML=`<div class="sk-sum"><h2>Party’s over!</h2><p class="big2"><b class="gold">${SK.score.toLocaleString()}</b> points · ★ ${st}</p><p class="dim">Best trick: ${esc(SK.top?SK.topN:'none yet')}${PROG.skb===SK.score&&SK.score?' · New best party!':''}</p>
+ if(SK.over){const st=SK.over;P.innerHTML=`<div class="sk-sum"><h2>Skate Party Award!</h2>${goldCard(true)}<p class="big2">Happy 7th, Rory!</p><p class="big2"><b class="gold">${SK.score.toLocaleString()}</b> points · ★ ${st}${SK.newAward?' · +7 ★ award':''}</p><p class="dim">Best trick: ${esc(SK.top?SK.topN:'none yet')}${PROG.skb===SK.score&&SK.score?' · New best party!':''}</p>
   <div class="row" style="justify-content:center"><button class="btn go big" id="skNew">New party</button><button class="btn big" id="skBack">Back to Games</button></div></div>`;
   $('#skNew').onclick=()=>{Object.assign(SK,{runs:0,score:0,top:0,over:false,res:null,ph:'ready',t:0});skPanel()};$('#skBack').onclick=closeSkate;return}
  const dis=busy?' disabled':'';
@@ -1070,7 +1070,7 @@ function skLanded(C){const q=SK.runQ,ok=SK.fit,pit=C.pit;let msg;
   else{softBuzz();msg='Almost! You ran out of air and hopped off. Try a bigger jump or fewer tricks.'}
 }
  SK.res={msg,ok,end:!pit&&SK.runs>=SKRUNS};hush();say(msg);skPanel()}
-function skEnd(){const st=SK.score>=5000?3:SK.score>=2000?2:1;SK.over=st;PROG.skp=(PROG.skp||0)+1;PROG.skb=Math.max(PROG.skb,SK.score);addStars(st);yay();if(!calm())confetti(GOLDS);say(`Party's over! You scored ${SK.score} points and earned ${st} star${st>1?'s':''}.`)}
+function skEnd(){const st=SK.score>=5000?3:SK.score>=2000?2:1;SK.over=st;SK.newAward=!PROG.bday;PROG.bday=true;PROG.skp=(PROG.skp||0)+1;PROG.skb=Math.max(PROG.skb,SK.score);addStars(st+(SK.newAward?7:0));yay();if(!calm())confetti(GOLDS);say(`Skate party award! Happy seventh, Rory! You scored ${SK.score} points and earned ${st} star${st>1?'s':''}.`+(SK.newAward?' The award adds 7 more stars.':''))}
 // pose of the rider at this moment
 function skPose(){const P={cr:0,lift:0,nof:0,can:0,sup:0,hands:0,bar:0,whip:0,turn:0,rot:0,run:0,off:0};
  if(SK.ph==='roll')P.cr=SK.t>SKROLL-.5?.6*Math.sin(Math.PI*(SK.t-(SKROLL-.5))/.5):.15;

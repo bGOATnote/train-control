@@ -333,19 +333,19 @@ async function checkRound5(browser) {
   };
   const step = async (ms, n, done) => { for (let i = 0; i < n; i++) { await p.clock.runFor(ms); await p.waitForTimeout(60); if (await done()) return true; } return false; };
 
-  // Birthday: shows on launch, the gift gives the Gold 7 card and 7 stars once, the crest replays it.
+  // Birthday: shows on launch, the gift gives the Skate Party Award and 7 stars once, the crest replays it.
   /Happy 7th Birthday, Rory!/.test(await p.textContent('#bday').catch(() => '')) && (await p.isVisible('#bday .crest')) ? ok('birthday surprise with the gold 7 crest shows on launch') : fail('round5', 'no birthday surprise on launch');
   await audit('birthday surprise');
   await p.click('#bdGo'); await p.waitForTimeout(300);
   const b1 = await p.evaluate(() => [TC_TEST.PROG.bday, TC_TEST.PROG.stars]);
-  b1[0] && b1[1] === 7 && /Gold 7/.test(await p.textContent('#bdGift')) ? ok('opening the gift gives the Gold 7 card and 7 stars') : fail('round5', `gift gave ${JSON.stringify(b1)}`);
+  b1[0] && b1[1] === 7 && /Skate Party Award/.test(await p.textContent('#bdGift')) && /Happy 7th/.test(await p.textContent('#bdGift')) ? ok('opening the gift gives the Skate Party Award (Happy 7th) and 7 stars') : fail('round5', `gift gave ${JSON.stringify(b1)}`);
   await p.click('#bdGo'); await p.waitForTimeout(200);
   (await p.isHidden('#bday')) ? ok('"Let’s ride!" closes the surprise') : fail('round5', 'surprise did not close');
   await p.click('#pcancel').catch(() => {});
   await p.click('#crest'); await p.click('#bdGo'); await p.waitForTimeout(200);
   (await p.evaluate(() => TC_TEST.PROG.stars)) === 7 ? ok('the gold crest replays it; the gift is not given twice') : fail('round5', 'gift given twice');
   await p.click('nav button[data-v=drivev]');
-  /Gold 7/.test(await p.textContent('#dv')) ? ok('the Gold 7 card shows in the card collection') : fail('round5', 'no bonus card on Drive');
+  /Skate Party Award/.test(await p.textContent('#dv')) ? ok('the Skate Party Award shows in the card collection') : fail('round5', 'no bonus card on Drive');
 
   // Train race: two real trains heading to the same station; the result comes from the feed.
   await p.click('nav button[data-v=quizv]'); await audit('games with the new tiles');
@@ -446,7 +446,7 @@ async function checkSkate(browser) {
   const st0 = (await S()).stars;
   for (let i = 0; i < 7; i++) r = await ride();
   const fin = await p.evaluate(() => [TC_TEST.PROG.skb, TC_TEST.PROG.skp]);
-  r.over >= 1 && r.runs === 10 && fin[0] === r.score && fin[1] === 1 && r.stars === st0 + r.over && /Party’s over/.test(await p.textContent('#skP')) ? ok(`10 ramp runs end the party: ${r.score} points, ${r.over} star(s), best score saved`) : fail('skate', `party end: ${JSON.stringify(r)} ${fin}`);
+  r.over >= 1 && r.runs === 10 && fin[0] === r.score && fin[1] === 1 && r.stars === st0 + r.over + 7 && (await p.evaluate(() => TC_TEST.PROG.bday)) && /Skate Party Award!/.test(await p.textContent('#skP')) && /Happy 7th/.test(await p.textContent('#skP')) ? ok(`10 ramp runs end with the Skate Party Award: ${r.score} points, ${r.over} star(s) + 7 for the award, best score saved`) : fail('skate', `party end: ${JSON.stringify(r)} ${fin}`);
   await audit('scooter party summary');
   const kept = await p.evaluate(() => { const o = TC_TEST.decCode(TC_TEST.encCode(TC_TEST.me())).prog; const bad = { id: 'x', prog: { skl: ['whip', '<img>', 'whip', 'flip'], skb: -5 } };
     const b = TC_TEST.decCode('TC1-' + btoa(JSON.stringify(bad)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')).prog;
