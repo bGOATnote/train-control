@@ -421,17 +421,22 @@ async function checkSkate(browser) {
   // popAt: seconds into the roll to tap POP (null = never); tricks: [seconds into the air, trick]; key: pop with the space bar
   const ride = async (popAt, tricks = [], key) => {
     await p.click('#skGo');
-    if (popAt != null) { while ((await S()).t < popAt - 0.02) await p.clock.runFor(16); key ? await p.keyboard.press(' ') : await p.click('#skPop'); }
+    if (popAt != null) { while ((await S()).t < popAt - 0.02) await p.clock.runFor(16); key ? await p.keyboard.press(' ') : await p.tap('#skPop'); }
     for (let i = 0; i < 200 && (await S()).ph === 'roll'; i++) await p.clock.runFor(16);
-    for (const [at, k] of tricks) { while ((await S()).t < at) await p.clock.runFor(16); await p.click(`#skP button[data-k="${k}"]`); }
+    for (const [at, k] of tricks) { while ((await S()).t < at) await p.clock.runFor(16); await p.tap(`#skP button[data-k="${k}"]`); }
     for (let i = 0; i < 200 && (await S()).ph !== 'ready'; i++) await p.clock.runFor(100);
     return S();
   };
   await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-x=sk]'); await p.waitForTimeout(400);
   const s0 = await S();
-  (await p.evaluate(() => TC_TEST.SK.mode)) === 'pit' && /Bar spin/.test(await p.textContent('#skP .sk-it.cur')) && (await p.$$('#skP .sk-it.cur')).length === 1 && (await p.isDisabled('#skP button[data-z="1"]')) && (await p.isDisabled('#skP button[data-z="2"]'))
+  (await p.evaluate(() => TC_TEST.SK.mode)) === 'pit' && /Bar spin/.test(await p.textContent('#skP .sk-it.cur')) && (await p.$$('#skP .sk-it.cur')).length === 1 && (await p.getAttribute('#skP button[data-z="1"]', 'aria-disabled')) === 'true' && (await p.getAttribute('#skP button[data-z="2"]', 'aria-disabled')) === 'true'
     ? ok('starts in the foam pit: only Bar spin can be learned; medium and big jumps are locked') : fail('skate', 'start state wrong');
   await audit('scooter party');
+  await p.tap('#skP .sk-it[data-info="nof"]'); const m1 = await p.textContent('#skMsg');
+  await p.tap('#skP button[data-z="1"]', { force: true }); const m2 = await p.textContent('#skMsg');
+  await p.tap('#skP .sk-it[data-info="bar"]'); const m3 = await p.textContent('#skMsg');
+  /No-footer.*locked/.test(m1) && /medium jump opens when you master 2/.test(m2) && /0 of 3 clean landings/.test(m3) && (await p.evaluate(() => TC_TEST.SK.size)) === 0
+    ? ok('tapping a trick card or a locked jump explains it (touch taps)') : fail('skate', `info taps: ${m1} | ${m2} | ${m3}`);
   let r = await ride(null, [[0.1, 'bar']]);
   r.pop === 'miss' && /Splash/.test(r.msg) && r.reps === 0 ? ok('no pop: too little air to finish the trick, no credit') : fail('skate', `no-pop run: ${JSON.stringify(r)}`);
   r = await ride(1.5, [[0.1, 'bar']]);
