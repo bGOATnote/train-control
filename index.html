@@ -590,6 +590,22 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
 @media (prefers-reduced-motion:reduce){.bday::before,.bd-crest,.spk,.rtn{animation:none;transition:none}}
 
 /* scooter party */
+.sk-tip{margin:0 0 8px;font-size:17px;font-weight:700;text-align:center}
+.sk-meter{position:relative;height:22px;border-radius:11px;background:var(--pn2);overflow:hidden;margin:0 0 10px}
+.sk-meter .zg{position:absolute;top:0;bottom:0;left:70%;width:15.4%;background:#2f7a52}
+.sk-meter .zp{position:absolute;top:0;bottom:0;left:76.2%;width:9.2%;background:var(--ok)}
+.sk-meter .mk{position:absolute;top:-2px;bottom:-2px;left:0;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0b1026}
+.sk-pop{width:100%;min-height:72px;font-size:28px;letter-spacing:.06em}
+.sk-tr.big{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.sk-tr.big button{min-height:64px;text-align:center;justify-items:center}
+.sk-tr.big b{font-size:18px}
+.sk-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.sk-it{padding:6px 10px;border-radius:12px;background:var(--pn2);border:1px solid var(--ln);display:grid}
+.sk-it b{font-size:15px;font-weight:800}.sk-it small{font-size:12.5px;line-height:1.25;color:#c3cadb}
+.sk-it{border-style:dashed}.sk-it.l,.sk-it.m,.sk-it.cur{border-style:solid}.sk-it.cur{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.sk-it.l{border-color:#8a7a3a}.sk-it.m{border-color:var(--ok);background:#173b29}
+.sk-it .pts{font-size:12px;color:var(--gold);font-weight:700}
+.sk-row .seg button span{font-size:12px;opacity:.9}
+
 .skv{position:fixed;inset:0;z-index:45;background:#05070d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .skv[hidden]{display:none}
 .sk-top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#0c132a;border-bottom:1px solid var(--ln);color:var(--gold)}
@@ -613,6 +629,7 @@ body{font-family:TCSans,system-ui,-apple-system,"Segoe UI",sans-serif;font-weigh
 .sk-tr button:disabled,.sk-q .chip:disabled,.sk-row button:disabled{opacity:.55;cursor:default}
 .sk-go{margin-top:8px}.sk-go .btn{flex:1}
 .sk-msg{margin:8px 0 0;font-size:16px;font-weight:600;min-height:1.4em}
+.sk-row+.sk-msg{margin-top:8px}
 .sk-sum{text-align:center;padding:6px 0}.sk-sum h2{font:800 italic 28px/1.1 TCDisplay,TCSans,system-ui,sans-serif;color:var(--gold);margin:6px 0}
 @media (min-width:700px){.sk-pan{padding:12px 20px 14px}.sk-tr{grid-template-columns:repeat(7,1fr)}}
 </style>

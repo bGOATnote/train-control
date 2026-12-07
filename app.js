@@ -404,13 +404,13 @@ function nextOptions(r,d,pi,i,need,easy){const P=PAT[pi],g=GOF[P.st[i]],right=gn
 /* ---------- progress, stars, ranks ---------- */
 const SKILLS=['who','next','which','end','clock','compass','count','north','graph'];
 const int0=x=>Math.max(0,Math.floor(+x||0));
-const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0,bday:false,race:0,raceok:0,dsp:0,dspb:0,bl:0,ml:[],skl:[],skb:0,skp:0});
+const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0,bday:false,race:0,raceok:0,dsp:0,dspb:0,bl:0,ml:[],skl:[],skb:0,skp:0,skm:[],skr:{}});
 const newId=()=>'p'+Date.now().toString(36)+rnd(1296).toString(36);
 function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});d.stars=Math.max(0,Math.floor(+d.stars||0));d.lines=Array.isArray(d.lines)?d.lines.filter(x=>typeof x==='string'&&x.length<4):[];d.level=[1,2,3].includes(+d.level)?+d.level:1;d.calm=!!d.calm;d.auto=!!d.auto;
  d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!SKILLS.includes(k)||!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
  d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-366):[];
  d.spot=int0(d.spot);d.brk=[0,2,3,5].includes(+d.brk)?+d.brk:0;
- d.skl=Array.isArray(d.skl)?[...new Set(d.skl.filter(k=>['bar','nof','can','whip','sup','360','flip'].includes(k)))]:[];d.skb=int0(d.skb);d.skp=int0(d.skp);
+ d.skl=Array.isArray(d.skl)?[...new Set(d.skl.filter(k=>['bar','nof','can','whip','sup','360','flip'].includes(k)))]:[];d.skb=int0(d.skb);d.skp=int0(d.skp);{const K=['bar','nof','can','whip','sup','360','flip'];d.skm=Array.isArray(d.skm)?[...new Set(d.skm.filter(k=>K.includes(k)&&d.skl.includes(k)))]:[];const r=d.skr&&typeof d.skr==='object'&&!Array.isArray(d.skr)?d.skr:{};d.skr={};for(const k of K)if(r[k])d.skr[k]=Math.min(3,int0(r[k]))}
  d.bday=!!d.bday;d.race=int0(d.race);d.raceok=Math.min(d.race,int0(d.raceok));d.dsp=int0(d.dsp);d.dspb=Math.min(3,int0(d.dspb));d.bl=Math.min(5,int0(d.bl));
  d.ml=Array.isArray(d.ml)?d.ml.slice(0,6).map(x=>x&&typeof x==='object'&&Array.isArray(x.s)?{n:String(x.n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,2)||'T',c:Math.min(7,int0(x.c)),s:[...new Set(x.s.filter(v=>typeof v==='string'&&/^[A-Z0-9]{1,6}$/.test(v)))].slice(0,60)}:null).filter(x=>x&&x.s.length>=2):[];
  const lg={};if(d.log&&typeof d.log==='object'&&!Array.isArray(d.log))for(const k of Object.keys(d.log).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-40)){const v=d.log[k]&&typeof d.log[k]==='object'?d.log[k]:{},q={};if(v.q&&typeof v.q==='object')for(const g of SKILLS){const a=v.q[g];if(Array.isArray(a)){const n=int0(a[0]);q[g]=[n,Math.min(n,int0(a[1]))]}}lg[k]={r:int0(v.r),q,c:int0(v.c),s:int0(v.s),d:int0(v.d)}}d.log=lg;
@@ -1007,78 +1007,108 @@ function dspEnd(){const S=DSP;S.done=true;S.on=false;cancelAnimationFrame(S.raf)
 function myLinesHTML(){return PROG.ml.length?PROG.ml.map((L,i)=>{const gs=mlGroups(L);return `<div class="myl">${myBadge(L.n,L.c,40)}<span><b>${gs.length?esc(gname(gs[0]))+' to '+esc(gname(gs[gs.length-1])):'Line'}</b><small>${nStops(gs.length)}</small></span><button class="btn sm" data-ed="${i}">Open</button><button class="btn sm" data-rm="${i}">Remove</button></div>`}).join(''):'<p class="pcn">No lines yet. Tap Build a line on the Games screen.</p>'}
 
 /* ---------- scooter party: tricks in a warehouse skate park, modeled on an indoor warehouse park in Baltimore ---------- */
-// trick: key, name, air time it needs (s), points, how
+// It takes skill: pop at the top of the jump, tap tricks in the air, finish them before landing.
+// trick: key, name, air time it needs (s), points, how. Tricks unlock in this order.
 const SKT=[['bar','Bar spin',.6,100,'Spin the handlebars all the way around'],['nof','No-footer',.6,150,'Both feet off the deck, then back on'],['can','Can-can',.7,150,'Swing one leg over to the side'],['whip','Tailwhip',.8,200,'Kick the deck all the way around'],['sup','Superman',.9,250,'Stretch out flat behind the bars'],['360','360',1,300,'Spin all the way around'],['flip','Backflip',1.4,500,'Flip all the way over backward']];
-const SKZ=[['Small',1.3,.6,.8],['Medium',1.8,1,1.3],['Big',2.4,1.4,1.9]]; // ramp: label, air time (s), kicker height (m), extra height (m)
+const SKZ=[['Small',1.3,.6,.8],['Medium',1.8,1,1.3],['Big',2.4,1.4,1.9]]; // jump: label, air time with a perfect pop (s), kicker height (m), extra height (m)
 const SKB=Object.fromEntries(SKT.map(t=>[t[0],t]));
-const SKRUNS=10,SKROLL=2.1,SKLAND=1.9,SKT0=.08,SKPAD=.06;
+const SKRUNS=10,SKROLL=2.1,SKLAND=1.9,SKREPS=3,SKSTARS=[1000,3000,6000];
+const SKPOP=[['perfect',.12,1,'Perfect pop!'],['good',.28,.8,'Good pop.']]; // timing window (s) around the lip, air factor
 const SK={on:false};
-const skAir=()=>SKZ[SK.size][1];
-const skNeed=q=>q.length?SKT0+q.reduce((a,k)=>a+SKB[k][2],0):0;
-const skFits=q=>skNeed(q)<=skAir()-SKPAD;
 function skName(q){if(!q.length)return 'Straight air';const k=q.join('+');return k==='whip+whip'?'Double whip':k==='whip+whip+whip'?'Triple whip':k==='bar+bar'?'Double bar spin':k==='bar+bar+bar'?'Triple bar spin':q.map(x=>SKB[x][1]).join(' + ')}
-const skPts=q=>q.length?q.reduce((a,k)=>a+SKB[k][3],0)*q.length:50;
 const SKICON='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M5.5 18H16l1.6-13H15M15.5 5h5"/></svg>';
+const skSizeOK=i=>i===0||PROG.skm.length>=(i===1?2:4);
+const skNextI=()=>{const i=SKT.findIndex(t=>!PROG.skl.includes(t[0]));return i<0?null:i};
+const skBlock=i=>SKT.slice(0,i).find(t=>!PROG.skm.includes(t[0]));
+function skAvail(pit){const n=skNextI(),ok=new Set(PROG.skl);if(pit&&n!=null&&!skBlock(n))ok.add(SKT[n][0]);return SKT.map(t=>t[0]).filter(k=>ok.has(k))}
+function skStatus(k){if(PROG.skm.includes(k))return 'Mastered';if(PROG.skl.includes(k))return 'Learned · land it on the ramp';const n=skNextI();
+ if(n!=null&&SKT[n][0]===k){const b=skBlock(n);return b?`Locked · land ${b[1]} on the ramp first`:`Learning: ${PROG.skr[k]||0} of ${SKREPS} in the foam pit`}return 'Locked'}
+function skHint(){if(SK.mode==='ramp')return PROG.skl.length?'Pop at the top of the jump, then tap your tricks in the air. Finish them before you land!':'Learn Bar spin in the foam pit first.';
+ const n=skNextI();if(n==null)return 'You learned every trick! Show them off on the ramp.';const b=skBlock(n);
+ return b?`Land ${b[1]} on the ramp to unlock ${SKT[n][1]}.`:`Learn ${SKT[n][1]}: land it ${SKREPS} times in the foam pit. Pop at the top, then tap ${SKT[n][1]} in the air.`}
 function openSkate(){hush();const el=$('#skv');
- Object.assign(SK,{on:true,mode:PROG.skl.length?'ramp':'pit',size:1,q:[],ph:'ready',t:0,runs:0,score:0,top:0,lt:0,parts:[],pops:[],res:null,over:false,started:[]});
+ Object.assign(SK,{on:true,mode:PROG.skl.length?'ramp':'pit',size:0,ph:'ready',t:0,runs:0,score:0,top:0,lt:0,parts:[],pops:[],res:null,over:null,tricks:[],pop:null});
  el.innerHTML=`<div class="sk-top">${SKICON}<div class="ct"><h2 id="skH">Scooter Party</h2><p id="skS"></p></div><button class="ib" id="skSnd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="skX" aria-label="Leave the skate park">×</button></div>
  <div class="sk-win"><canvas id="skcv" role="img" aria-label="Side view of a warehouse skate park: a starting deck, a drop-in ramp, a jump, and the foam pit or the landing ramp"></canvas></div><div class="sk-pan" id="skP"></div>`;
- el.hidden=false;$('#skX').onclick=closeSkate;el.onkeydown=e=>{if(e.key==='Escape')closeSkate()};
+ el.hidden=false;$('#skX').onclick=closeSkate;
+ el.onkeydown=e=>{if(e.key==='Escape')return closeSkate();if(SK.ph==='roll'&&(e.key===' '||e.key==='ArrowUp')){e.preventDefault();skPop()}else if(SK.ph==='air'&&/^[1-7]$/.test(e.key)){const k=skAvail(SK.runMode==='pit')[+e.key-1];if(k)skTrick(k)}};
+ $('#skcv').onclick=()=>{if(SK.ph==='roll')skPop()};
  $('#skSnd').onclick=()=>{SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush();const b=$('#skSnd');b.innerHTML=SOUND?SPK_ON:SPK_OFF;b.setAttribute('aria-label','Sound '+(SOUND?'off':'on'))};
  skPanel();$('#skX').focus();cancelAnimationFrame(SK.raf);SK.raf=requestAnimationFrame(skLoop);
- say(PROG.skl.length?'Welcome back to the scooter party! Plan your tricks, then drop in.':'Welcome to the scooter party! Learn tricks over the foam pit first. Then land them on the ramp for points.')}
+ say(PROG.skl.length?'Welcome back to the scooter party! Pop at the top of the jump, then do your tricks.':'Welcome to the scooter party! Learn bar spin in the foam pit first. Tap pop at the top of the jump, then tap bar spin in the air.')}
 function closeSkate(){SK.on=false;cancelAnimationFrame(SK.raf);$('#skv').hidden=true;$('#skv').innerHTML='';hush();if($('#qz .tiles'))renderGames()}
-function skPanel(){const P=$('#skP');if(!P)return;const busy=SK.ph==='roll'||SK.ph==='air'||SK.ph==='land',pit=SK.mode==='pit',need=skNeed(SK.q),air=skAir(),pct=Math.min(100,Math.round(need/(air-SKPAD)*100)),fit=skFits(SK.q);
- $('#skS').textContent=pit?'Foam pit practice':`Ramp · run ${Math.min(SK.runs+(busy?1:0),SKRUNS)} of ${SKRUNS} · ${SK.score.toLocaleString()} points`;
- if(SK.over){const st=SK.over;P.innerHTML=`<div class="sk-sum"><h2>Skate Party Award!</h2>${goldCard(true)}<p class="big2">Happy 7th, Rory!</p><p class="big2"><b class="gold">${SK.score.toLocaleString()}</b> points · ★ ${st}${SK.newAward?' · +7 ★ award':''}</p><p class="dim">Best trick: ${esc(SK.top?SK.topN:'none yet')}${PROG.skb===SK.score&&SK.score?' · New best party!':''}</p>
-  <div class="row" style="justify-content:center"><button class="btn go big" id="skNew">New party</button><button class="btn big" id="skBack">Back to Games</button></div></div>`;
-  $('#skNew').onclick=()=>{Object.assign(SK,{runs:0,score:0,top:0,over:false,res:null,ph:'ready',t:0});skPanel()};$('#skBack').onclick=closeSkate;return}
- const dis=busy?' disabled':'';
- P.innerHTML=`<div class="sk-row"><div class="seg" role="group" aria-label="Where to land">${[['pit','Foam pit'],['ramp','Ramp']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${SK.mode===m}"${dis}>${l}</button>`).join('')}</div><div class="seg" role="group" aria-label="Jump size">${SKZ.map((z,i)=>`<button data-z="${i}" aria-pressed="${SK.size===i}"${dis}>${z[0]}</button>`).join('')}</div></div>
- <div class="sk-air"><span>Air time</span><span class="sk-bar"><i class="${fit?'':'over'}" style="width:${pct}%"></i></span><b class="${fit?'ok':'no'}">${!SK.q.length?'Empty':fit?'Fits!':'Too much'}</b></div>
- <div class="sk-q">${SK.q.length?SK.q.map((k,i)=>`<button class="chip" data-i="${i}" aria-label="Take off ${esc(SKB[k][1])}"${dis}>${esc(SKB[k][1])} ×</button>`).join(''):`<span class="dim">${pit?'Tap tricks to try over the soft foam.':'Tap tricks you learned. Up to 3 in one jump!'}</span>`}</div>
- <div class="sk-tr">${SKT.map(([k,n,d,pts])=>{const ok=PROG.skl.includes(k),lock=!pit&&!ok;return `<button data-k="${k}"${lock||busy?' disabled':''}><b>${n}</b><small>${lock?'Learn in the foam pit':ok?`${pts} points`:'New trick'}</small></button>`}).join('')}</div>
- <div class="row sk-go"><button class="btn go big" id="skGo"${dis}>${SK.res?'Drop in again':'Drop in!'}</button></div>
- <p class="sk-msg" id="skMsg" aria-live="polite">${SK.res?esc(SK.res.msg):''}</p>`;
- P.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy)return;
-  if(b.dataset.m){SK.mode=b.dataset.m;if(SK.mode==='ramp')SK.q=SK.q.filter(k=>PROG.skl.includes(k));SK.res=null;skPanel();return}
+function skPanel(){const P=$('#skP');if(!P)return;const pit=SK.mode==='pit',ph=SK.ph;
+ $('#skS').textContent=pit&&ph==='ready'||SK.runMode==='pit'&&ph!=='ready'?'Foam pit practice':`Ramp · run ${Math.min(SK.runs+(ph!=='ready'?1:0),SKRUNS)} of ${SKRUNS} · ${SK.score.toLocaleString()} points`;
+ P.onclick=null;
+ if(SK.over!=null){const st=SK.over;
+  P.innerHTML=st?`<div class="sk-sum"><h2>Skate Party Award!</h2>${goldCard(true)}<p class="big2">Happy 7th, Rory!</p><p class="big2"><b class="gold">${SK.score.toLocaleString()}</b> points · ★ ${st}${SK.newAward?' · +7 ★ award':''}</p><p class="dim">Best trick: ${esc(SK.top?SK.topN:'none yet')}${PROG.skb===SK.score?' · New best party!':''}</p>
+  <div class="row" style="justify-content:center"><button class="btn go big" id="skNew">New party</button><button class="btn big" id="skBack">Back to Games</button></div></div>`
+  :`<div class="sk-sum"><h2>Party’s over</h2><p class="big2"><b class="gold">${SK.score.toLocaleString()}</b> points · no stars this time</p><p class="note2">You need ${SKSTARS[0].toLocaleString()} points for a star. Practice in the foam pit, pop right at the top, and land more tricks.</p>
+  <div class="row" style="justify-content:center"><button class="btn go big" id="skNew">Try again</button><button class="btn big" id="skPit">Foam pit</button><button class="btn big" id="skBack">Back to Games</button></div></div>`;
+  $('#skNew').onclick=()=>{Object.assign(SK,{runs:0,score:0,top:0,over:null,res:null,ph:'ready',t:0,mode:'ramp'});skPanel()};$('#skBack').onclick=closeSkate;
+  const sp=$('#skPit');if(sp)sp.onclick=()=>{Object.assign(SK,{runs:0,score:0,top:0,over:null,res:null,ph:'ready',t:0,mode:'pit'});skPanel()};return}
+ if(ph==='roll'){P.innerHTML=`<p class="sk-tip">Tap POP right at the top of the jump!</p><div class="sk-meter" aria-hidden="true"><i class="zg"></i><i class="zp"></i><i class="mk" id="skMk"></i></div><button class="btn go big sk-pop" id="skPop">POP!</button>`;$('#skPop').onclick=skPop;return}
+ if(ph==='air'||ph==='land'){const av=skAvail(SK.runMode==='pit');
+  P.innerHTML=`<p class="sk-tip" id="skTip">${esc(SK.pop?SK.pop.msg:'')}${ph==='air'&&av.length?' Tap a trick!':''}</p><div class="sk-tr big">${av.map((k,i)=>`<button data-k="${k}"${ph==='land'?' disabled':''}><b>${SKB[k][1]}</b><small>key ${i+1}</small></button>`).join('')||'<span class="dim">No tricks yet. Learn Bar spin in the foam pit.</span>'}</div><p class="sk-msg" id="skMsg" aria-live="polite">${SK.res?esc(SK.res.msg):''}</p>`;
+  P.onclick=e=>{const b=e.target.closest('button[data-k]');if(b&&!b.disabled)skTrick(b.dataset.k)};return}
+ P.innerHTML=`<div class="sk-row"><div class="seg" role="group" aria-label="Where to land">${[['pit','Foam pit'],['ramp','Ramp']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${SK.mode===m}">${l}</button>`).join('')}</div><div class="seg" role="group" aria-label="Jump size">${SKZ.map((z,i)=>skSizeOK(i)?`<button data-z="${i}" aria-pressed="${SK.size===i}">${z[0]}</button>`:`<button data-z="${i}" disabled aria-label="${z[0]}: master ${i===1?2:4} tricks to unlock">${z[0]} <span aria-hidden="true">· master ${i===1?2:4}</span></button>`).join('')}</div></div>
+ <p class="sk-msg" id="skMsg" aria-live="polite">${esc(SK.res?SK.res.msg:skHint())}</p>
+ <div class="row sk-go"><button class="btn go big" id="skGo">${SK.res?'Drop in again':'Drop in!'}</button></div>
+ <div class="sk-list">${SKT.map(([k,n,,pts])=>{const m=PROG.skm.includes(k),l=PROG.skl.includes(k),cur=!l&&skAvail(true).includes(k);return `<div class="sk-it${m?' m':l?' l':cur?' cur':''}"><b>${n}${l?` <span class="pts">${pts}</span>`:''}</b><small>${esc(skStatus(k))}</small></div>`}).join('')}</div>`;
+ P.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.m){SK.mode=b.dataset.m;SK.res=null;skPanel();return}
   if(b.dataset.z){SK.size=+b.dataset.z;skPanel();return}
-  if(b.dataset.i){SK.q.splice(+b.dataset.i,1);skPanel();return}
-  if(b.dataset.k){if(SK.q.length>=3){SK.res={msg:'Three tricks is the most for one jump.'};skPanel();return}SK.q.push(b.dataset.k);tone([[520+SK.q.length*120,0,.1]],'triangle',.15);skPanel();return}
   if(b.id==='skGo')skGo()}}
-function skGo(){if(SK.ph==='roll'||SK.ph==='air'||SK.ph==='land')return;SK.ph='roll';SK.t=0;SK.res=null;SK.parts=[];SK.pops=[];SK.started=[];SK.fit=skFits(SK.q);SK.runQ=SK.q.slice();SK.runMode=SK.mode;SK.runSize=SK.size;skPanel();hush();say('Drop in!');tone([[392,0,.12],[523,.1,.16]],'triangle',.18)}
-function skCourse(){const live=SK.ph==='roll'||SK.ph==='air'||SK.ph==='land',sz=live?SK.runSize:SK.size,z=SKZ[sz],hk=z[2],Lk=1.5*hk+.7,Lx=6+Lk,pit=(live?SK.runMode:SK.mode)==='pit',C={hk,Lk,Lx,Ly:hk,A:z[1],H:z[3],pit};
- if(pit){C.p0=Lx+.35;C.p1=Lx+8.5;C.Px=Lx+2.6+sz*1.3;C.Py=-.2;C.end=C.p1+5}
- else{C.top=Lx+1.2+sz*.8;C.len=2*hk+1.4;C.lend=C.top+C.len;C.Px=C.top+C.len*.42;C.Py=hk*(1-.42);C.end=C.lend+8}
+function skGo(){if(SK.ph!=='ready'||SK.over!=null)return;if(!skSizeOK(SK.size))SK.size=0;Object.assign(SK,{ph:'roll',t:0,res:null,parts:[],pops:[],tricks:[],pop:null,runMode:SK.mode,runSize:SK.size,fit:true,short:false});skPanel();hush();say('Drop in!');tone([[392,0,.12],[523,.1,.16]],'triangle',.18);const b=$('#skPop');if(b)b.focus()}
+function skPop(){if(SK.ph!=='roll'||SK.pop)return;const e=Math.abs(SK.t-SKROLL),w=SKPOP.find(p=>e<=p[1]);
+ SK.pop=w?{q:w[0],f:w[2],msg:w[3]}:{q:'early',f:.5,msg:'Too early! Wait for the top of the jump.'};
+ const b=$('#skPop');if(b){b.disabled=true;b.textContent=SK.pop.q==='early'?'Too early!':SK.pop.q==='perfect'?'Perfect!':'Good!'}
+ tone(SK.pop.q==='perfect'?[[660,0,.08],[990,.06,.14]]:SK.pop.q==='good'?[[560,0,.12]]:[[220,0,.15]],'triangle',.18)}
+function skTrick(k){if(SK.ph!=='air'||SK.tricks.length>=3||!skAvail(SK.runMode==='pit').includes(k))return;const L=SK.tricks[SK.tricks.length-1];if(L&&SK.t<L.t0+SKB[L.k][2])return;
+ SK.tricks.push({k,t0:SK.t});tone([[700,0,.08]],'triangle',.12);if(SOUND){hush();say(SKB[k][1]+'!')}}
+function skCourse(){const live=SK.ph==='roll'||SK.ph==='air'||SK.ph==='land',sz=live?SK.runSize:SK.size,z=SKZ[sz],hk=z[2],Lk=1.5*hk+.7,Lx=6+Lk,pit=(live?SK.runMode:SK.mode)==='pit',f=live&&SK.pop?SK.pop.f:1;
+ const C={hk,Lk,Lx,Ly:hk,A:z[1]*f,H:z[3]*f,pit};
+ if(pit){C.p0=Lx+.35;C.p1=Lx+8.5;C.Px=Lx+(2.6+sz*1.3)*f;C.Py=-.2;C.end=C.p1+5}
+ else{C.top=Lx+1.2+sz*.8;C.len=2*hk+1.4;C.lend=C.top+C.len;C.end=C.lend+8;const ideal=C.top+C.len*.42;C.Px=Lx+(ideal-Lx)*f;C.Py=skY(C,C.Px)}
  return C}
 const skY=(C,x)=>x<0?2.4:x<3.2?2.4*(1-x/3.2)**2:x<6?0:x<C.Lx?C.hk*((x-6)/C.Lk)**2:C.pit?0:x<C.top?C.hk:x<C.lend?C.hk*(1-(x-C.top)/C.len):0;
 const skSlope=(C,x)=>{const e=.02;return Math.atan2(skY(C,x+e)-skY(C,x-e),2*e)};
 function skStep(dt){if(!dt)return;SK.t+=dt;const C=skCourse();
  for(const p of SK.parts){p.vy-=9*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;if(p.y<-.15&&p.vy<0){p.y=-.15;p.vy*=-.3;p.vx*=.6}}
  SK.pops=SK.pops.filter(p=>(p.t+=dt)<1.4);
- if(SK.ph==='roll'&&SK.t>=SKROLL){SK.ph='air';SK.t=0;tone([[300,0,.08],[600,.05,.12]],'square',.06)}
- else if(SK.ph==='air'){let t0=SKT0;SK.runQ.forEach((k,i)=>{const d=SKB[k][2];if(SK.t>=t0&&!SK.started[i]){SK.started[i]=1;if(SOUND){hush();say(SKB[k][1]+'!')}}if(SK.t>=t0+d&&SK.started[i]===1){SK.started[i]=2;SK.pops.push({txt:SKB[k][1]+'!',t:0})}t0+=d});
+ if(SK.ph==='roll'){const mk=$('#skMk');if(mk)mk.style.left=Math.min(100,SK.t/(SKROLL+.5)*100).toFixed(1)+'%';
+  if(SK.t>=SKROLL+(SK.pop?0:SKPOP[0][1])){if(!SK.pop)SK.pop={q:'miss',f:.5,msg:'No pop! Tap POP at the top of the jump.'};SK.ph='air';SK.t=Math.max(0,SK.t-SKROLL);tone([[300,0,.08],[600,.05,.12]],'square',.06);skPanel()}}
+ else if(SK.ph==='air'){SK.tricks.forEach(tr=>{if(!tr.done&&SK.t>=tr.t0+SKB[tr.k][2]){tr.done=1;SK.pops.push({txt:SKB[tr.k][1]+'!',t:0})}});
   if(SK.t>=C.A){SK.ph='land';SK.t=0;skLanded(C)}}
- else if(SK.ph==='land'&&SK.t>=SKLAND){SK.ph='ready';SK.t=0;if(SK.res&&SK.res.end)skEnd();skPanel();const g=$('#skGo');if(g)g.focus()}}
-function skLanded(C){const q=SK.runQ,ok=SK.fit,pit=C.pit;let msg;
+ else if(SK.ph==='land'&&SK.t>=SKLAND){SK.ph='ready';SK.t=0;if(SK.res&&SK.res.end)skEnd();skPanel();const g=$('#skGo')||$('#skNew');if(g)g.focus()}}
+function skLanded(C){const A=C.A,done=SK.tricks.filter(t=>t.t0+SKB[t.k][2]<=A).map(t=>t.k),open=SK.tricks.find(t=>t.t0+SKB[t.k][2]>A),pit=C.pit;let msg,gain=0;
+ SK.fit=!open;SK.short=!pit&&C.Px<C.top;
  if(pit){for(let i=0;i<26;i++)SK.parts.push({x:C.Px+(Math.random()-.5)*1.4,y:-.15,vx:(Math.random()-.3)*3,vy:2+Math.random()*4,r:Math.random()*6,vr:(Math.random()-.5)*12,c:pick(['#ffcf3a','#41b6ff','#ff4fd8','#8ad53c','#ffffff','#ff7a1a'])});tone([[140,0,.25]],'triangle',.2);
-  if(!q.length)msg='Splash! Soft landing in the foam. Now add a trick.';
-  else if(ok){const nw=[...new Set(q)].filter(k=>!PROG.skl.includes(k));nw.forEach(k=>PROG.skl.push(k));
-   if(nw.length){addStars(nw.length);yay();msg=`You landed it! You learned ${listT(nw.map(k=>SKB[k][1]))}. +${nw.length} ★ Now try ${nw.length>1?'them':'it'} on the ramp!`}else{saveProg();chime();msg=`Nice ${skName(q)}! Ready for the ramp?`}}
-  else msg='Splash! Not enough air for all of that. Try a bigger jump or fewer tricks.'}
- else{SK.runs++;if(ok){const p=skPts(q);SK.score+=p;if(p>SK.top){SK.top=p;SK.topN=skName(q)}SK.pops.push({txt:'+'+p,t:0,big:1});yay();if(q.length>1&&!calm())confetti();msg=`Landed it! ${skName(q)}${q.length>1?` · combo ×${q.length}`:''}: +${p} points.`;tone([[180,0,.12]],'triangle',.2)}
-  else{softBuzz();msg='Almost! You ran out of air and hopped off. Try a bigger jump or fewer tricks.'}
-}
- SK.res={msg,ok,end:!pit&&SK.runs>=SKRUNS};hush();say(msg);skPanel()}
-function skEnd(){const st=SK.score>=5000?3:SK.score>=2000?2:1;SK.over=st;SK.newAward=!PROG.bday;PROG.bday=true;PROG.skp=(PROG.skp||0)+1;PROG.skb=Math.max(PROG.skb,SK.score);addStars(st+(SK.newAward?7:0));yay();if(!calm())confetti(GOLDS);say(`Skate party award! Happy seventh, Rory! You scored ${SK.score} points and earned ${st} star${st>1?'s':''}.`+(SK.newAward?' The award adds 7 more stars.':''))}
+  if(open)msg=`Splash! The ${SKB[open.k][1]} wasn’t finished before you landed. Tap it sooner, or pop higher.`;
+  else if(!done.length)msg=SK.pop.q==='perfect'||SK.pop.q==='good'?`${SK.pop.msg} Now tap a trick while you’re in the air!`:SK.pop.msg;
+  else{const n=skNextI(),k=n!=null?SKT[n][0]:null;let learned=false,reps=0;
+   if(k&&done.includes(k)&&skAvail(true).includes(k)){reps=PROG.skr[k]=Math.min(SKREPS,(PROG.skr[k]||0)+1);if(reps>=SKREPS){PROG.skl.push(k);learned=true;gain=1}}
+   if(learned){addStars(1);yay();msg=`You learned ${SKB[k][1]}! +1 ★ Now land it on the ramp to master it.`}
+   else if(reps){saveProg();chime();msg=`Clean ${SKB[k][1]}! ${reps} of ${SKREPS}. ${SKREPS-reps} more to learn it.`}
+   else{chime();msg=`Nice ${skName(done)}! Practice is good. Ready for the ramp?`}}}
+ else{SK.runs++;
+  if(open){softBuzz();msg=`Bail! The ${SKB[open.k][1]} wasn’t finished when you landed. No points this run.`}
+  else if(SK.short){softBuzz();msg=`Came up short on the table. ${SK.pop.q==='early'?'You popped too early.':'Pop right at the top of the jump!'} No points.`}
+  else{const perfect=SK.pop.q==='perfect',base=done.length?done.reduce((a,k)=>a+SKB[k][3],0)*done.length:50,p=Math.round(base*(perfect?1.5:1));SK.score+=p;if(p>SK.top){SK.top=p;SK.topN=skName(done)}SK.pops.push({txt:'+'+p,t:0,big:1});yay();if(done.length>1&&!calm())confetti();
+   const nm=[...new Set(done)].filter(k=>!PROG.skm.includes(k));nm.forEach(k=>PROG.skm.push(k));gain=nm.length;if(gain)addStars(gain);else saveProg();
+   const n=skNextI();msg=`Landed it! ${skName(done)}${done.length>1?` · combo ×${done.length}`:''}${perfect?' · perfect pop ×1.5':''}: +${p} points.`+(gain?` You mastered ${listT(nm.map(k=>SKB[k][1]))}! +${gain} ★`+(n!=null&&!skBlock(n)?` ${SKT[n][1]} is unlocked in the foam pit.`:''):'')+([2,4].includes(PROG.skm.length)&&gain?` The ${PROG.skm.length===2?'medium':'big'} jump is open!`:'');
+   tone([[180,0,.12]],'triangle',.2)}}
+ SK.res={msg,end:!pit&&SK.runs>=SKRUNS};hush();say(msg);skPanel()}
+function skEnd(){const st=SKSTARS.filter(v=>SK.score>=v).length;SK.over=st;SK.newAward=st>0&&!PROG.bday;if(SK.newAward)PROG.bday=true;PROG.skp=(PROG.skp||0)+1;PROG.skb=Math.max(PROG.skb,SK.score);
+ if(st){addStars(st+(SK.newAward?7:0));yay();if(!calm())confetti(GOLDS);say(`Skate party award! Happy seventh, Rory! You scored ${SK.score} points and earned ${st} star${st>1?'s':''}.`+(SK.newAward?' The award adds 7 more stars.':''))}
+ else{saveProg();say(`Party's over. ${SK.score} points. You need ${SKSTARS[0]} points for a star. Practice and try again!`)}}
 // pose of the rider at this moment
 function skPose(){const P={cr:0,lift:0,nof:0,can:0,sup:0,hands:0,bar:0,whip:0,turn:0,rot:0,run:0,off:0};
- if(SK.ph==='roll')P.cr=SK.t>SKROLL-.5?.6*Math.sin(Math.PI*(SK.t-(SKROLL-.5))/.5):.15;
- if(SK.ph==='air'||SK.ph==='land'&&!SK.fit){const T=SK.ph==='air'?SK.t:skAir2();let t0=SKT0;for(const k of SK.runQ){const d=SKB[k][2];if(T>=t0&&T<t0+d){const p=(T-t0)/d,s=Math.sin(Math.PI*p);
-   if(k==='bar'){P.bar=p;P.hands=s}else if(k==='nof')P.nof=s;else if(k==='can')P.can=s;else if(k==='whip'){P.whip=p;P.lift=s}else if(k==='sup')P.sup=s;else if(k==='360')P.turn=p;else if(k==='flip'){P.rot=p;P.cr=.45*s}}t0+=d}}
+ if(SK.ph==='roll')P.cr=SK.t>SKROLL-.5?.6*Math.sin(Math.PI*Math.min(1,(SK.t-(SKROLL-.5))/.5)):.15;
+ if(SK.ph==='air'||SK.ph==='land'&&!SK.fit){const T=SK.ph==='air'?SK.t:skCourse().A;for(const tr of SK.tricks){const k=tr.k,d=SKB[k][2];if(T>=tr.t0&&T<tr.t0+d){const p=(T-tr.t0)/d,s=Math.sin(Math.PI*p);
+   if(k==='bar'){P.bar=p;P.hands=s}else if(k==='nof')P.nof=s;else if(k==='can')P.can=s;else if(k==='whip'){P.whip=p;P.lift=s}else if(k==='sup')P.sup=s;else if(k==='360')P.turn=p;else if(k==='flip'){P.rot=p;P.cr=.45*s}}}}
  if(SK.ph==='land'){if(SK.fit||SK.runMode==='pit')P.cr=Math.max(P.cr,.5*Math.max(0,1-SK.t/.45));else{P.off=1;P.run=SK.t}}
  return P}
-const skAir2=()=>SKZ[SK.runSize][1];
 function skRiderAt(C){// returns x, y, angle (radians, nose up positive)
  if(SK.ph==='roll'){const u=Math.min(1,SK.t/SKROLL),x=-1.2+(C.Lx+1.2)*u**1.7;return[x,skY(C,x),skSlope(C,x)]}
  if(SK.ph==='air'){const t=Math.min(1,SK.t/C.A),x=C.Lx+(C.Px-C.Lx)*t,y=C.Ly+(C.Py-C.Ly)*t+4*C.H*t*(1-t),sl=((C.Py-C.Ly)+4*C.H*(1-2*t))/(C.Px-C.Lx);return[x,y,Math.atan(sl)*.55]}
@@ -1134,6 +1164,7 @@ function skDraw(){const c=$('#skcv');if(!c)return;const W=c.clientWidth,H=c.clie
   x.strokeStyle='#ffffff14';x.lineWidth=1;for(let k=6.6;k<C.lend-.3;k+=1.2){x.beginPath();x.moveTo(X(k),Y(Math.max(0,skY(C,k)-.08)));x.lineTo(X(k),Y(0));x.stroke()}
   const q0=C.end-2.6;poly([...surf(q0,C.end,w=>2.4*((w-q0)/2.6)**2),[C.end,0]]);x.fillStyle=SIDE;x.fill();x.fillStyle='#b8c0cf';x.fillRect(X(C.end)-.1*S,Y(2.5),.16*S,.12*S)}
  x.lineWidth=1;
+ if(SK.ph==='roll'&&!SK.pop){const k=(Math.sin(now*8)+1)/2,lx=X(C.Lx),ly=Y(C.hk);x.strokeStyle='#ffcf3a';x.lineWidth=3;x.globalAlpha=.5+.5*k;x.beginPath();x.arc(lx,ly,S*(.35+.15*k),0,7);x.stroke();x.fillStyle='#ffcf3a';x.font=`800 italic ${Math.round(S*.45)}px TCDisplay,TCSans,system-ui,sans-serif`;x.textAlign='center';x.fillText('POP!',lx,ly-S*.6);x.textAlign='start';x.globalAlpha=1;x.lineWidth=1}
  // rider and particles
  for(const p of SK.parts){x.save();x.translate(X(p.x),Y(p.y));x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-.14*S,-.14*S,.28*S,.28*S);x.restore()}
  const P=skPose(),R=S*1.75;
@@ -1171,6 +1202,7 @@ function skRider(x,sx,sy,ang,P,R,sunk){x.save();x.translate(sx,sy);x.scale(R,-R)
  x.strokeStyle='#b07400';x.lineWidth=.02;x.beginPath();x.arc(hd[0],hd[1],.13,Math.PI*.35,Math.PI*1.05);x.stroke();
  x.restore()}
 function skLoop(ts){if(!SK.on)return;SK.raf=requestAnimationFrame(skLoop);const dt=SK.lt?Math.min(.05,(ts-SK.lt)/1000):0;SK.lt=ts;skStep(dt);skDraw()}
+
 
 /* ---------- tick ---------- */
 function tick(){$('#clock').textContent=CLK.format(new Date());const c=trainsNow().length,lv=liveOn();$('#count').textContent=lv?(LIVE.lag>60?`Live · ${c} trains · may be late`:`Live · ${c} trains`):`${c} trains · timetable`;$('.clk i').classList.toggle('sched',!lv);if(view==='linev')tickLine();if(SH&&(SH.type==='train'||SH.type==='stn'))renderSheet();if(RACE.on)tickRace()}

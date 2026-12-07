@@ -410,48 +410,55 @@ async function checkRound5(browser) {
 
 
 async function checkSkate(browser) {
-  console.log('Scooter party');
+  console.log('Scooter party (skill)');
   const p = await newPage(browser, { bypassCSP: true });
   await p.addScriptTag({ content: AXE });
   const audit = async label => {
     const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(x => `${x.id} (${x.nodes.length})`));
     v.length ? fail('a11y', `${label}: ${v.join(', ')}`) : ok(`${label}: no accessibility violations`);
   };
-  const S = () => p.evaluate(() => ({ ph: TC_TEST.SK.ph, msg: TC_TEST.SK.res && TC_TEST.SK.res.msg, score: TC_TEST.SK.score, runs: TC_TEST.SK.runs, over: TC_TEST.SK.over, stars: TC_TEST.PROG.stars, skl: TC_TEST.PROG.skl.slice() }));
-  const ride = async () => { await p.click('#skGo'); for (let i = 0; i < 60; i++) { await p.clock.runFor(250); await p.waitForTimeout(15); const s = await S(); if (s.ph === 'ready' && s.msg) return s; } return S(); };
+  const S = () => p.evaluate(() => { const K = TC_TEST.SK, G = TC_TEST.PROG; return { ph: K.ph, t: K.t, pop: K.pop && K.pop.q, msg: K.res && K.res.msg, score: K.score, runs: K.runs, over: K.over, stars: G.stars, skl: G.skl.slice(), skm: G.skm.slice(), reps: (G.skr.bar || 0), bday: G.bday }; });
+  // popAt: seconds into the roll to tap POP (null = never); tricks: [seconds into the air, trick]; key: pop with the space bar
+  const ride = async (popAt, tricks = [], key) => {
+    await p.click('#skGo');
+    if (popAt != null) { while ((await S()).t < popAt - 0.02) await p.clock.runFor(16); key ? await p.keyboard.press(' ') : await p.click('#skPop'); }
+    for (let i = 0; i < 200 && (await S()).ph === 'roll'; i++) await p.clock.runFor(16);
+    for (const [at, k] of tricks) { while ((await S()).t < at) await p.clock.runFor(16); await p.click(`#skP button[data-k="${k}"]`); }
+    for (let i = 0; i < 200 && (await S()).ph !== 'ready'; i++) await p.clock.runFor(100);
+    return S();
+  };
   await p.click('nav button[data-v=quizv]'); await p.click('#qz .gt[data-x=sk]'); await p.waitForTimeout(400);
-  (await p.isVisible('#skcv')) && (await p.evaluate(() => TC_TEST.SK.mode)) === 'pit' ? ok('scooter party opens in the foam pit when no tricks are learned') : fail('skate', 'did not open in the foam pit');
+  const s0 = await S();
+  (await p.evaluate(() => TC_TEST.SK.mode)) === 'pit' && /Bar spin/.test(await p.textContent('#skP .sk-it.cur')) && (await p.$$('#skP .sk-it.cur')).length === 1 && (await p.isDisabled('#skP button[data-z="1"]')) && (await p.isDisabled('#skP button[data-z="2"]'))
+    ? ok('starts in the foam pit: only Bar spin can be learned; medium and big jumps are locked') : fail('skate', 'start state wrong');
   await audit('scooter party');
+  let r = await ride(null, [[0.1, 'bar']]);
+  r.pop === 'miss' && /Splash/.test(r.msg) && r.reps === 0 ? ok('no pop: too little air to finish the trick, no credit') : fail('skate', `no-pop run: ${JSON.stringify(r)}`);
+  r = await ride(1.5, [[0.1, 'bar']]);
+  r.pop === 'early' && /Splash/.test(r.msg) && r.reps === 0 ? ok('popping too early: no credit') : fail('skate', `early run: ${JSON.stringify(r)}`);
+  await p.click('#skGo'); await p.clock.runFor(600); await audit('scooter party: pop meter');
+  while ((await S()).ph !== 'ready') await p.clock.runFor(100);
+  r = await ride(2.1, [[0.05, 'bar']], true);
+  r.pop === 'perfect' && r.reps === 1 && /1 of 3/.test(r.msg) ? ok('perfect pop (space bar) plus a finished bar spin: 1 of 3 clean landings') : fail('skate', `rep 1: ${JSON.stringify(r)}`);
+  r = await ride(2.1, [[0.05, 'bar']]); r = await ride(2.05, [[0.05, 'bar']]);
+  r.skl.includes('bar') && r.stars === s0.stars + 1 && /learned Bar spin/.test(r.msg) ? ok('3 clean landings learn Bar spin (+1 star)') : fail('skate', `learn: ${JSON.stringify(r)}`);
   await p.click('#skP button[data-m="ramp"]');
-  (await p.$$eval('#skP .sk-tr button', b => b.every(x => x.disabled && /foam pit/.test(x.textContent)))) ? ok('on the ramp, tricks stay locked until learned in the foam pit') : fail('skate', 'ramp tricks not locked');
-  await p.click('#skP button[data-m="pit"]'); await p.click('#skP button[data-z="1"]'); await p.click('#skP button[data-k="whip"]');
-  /Fits!/.test(await p.textContent('#skP .sk-air')) ? ok('air meter: a tailwhip fits a medium jump') : fail('skate', 'air meter wrong for tailwhip');
-  const s0 = await S(); let r = await ride();
-  r.skl.includes('whip') && r.stars === s0.stars + 1 && /learned Tailwhip/.test(r.msg) ? ok('landing a tailwhip in the foam pit learns it (+1 star)') : fail('skate', `foam pit run: ${JSON.stringify(r)}`);
-  await p.click('#skP .chip[data-i="0"]'); await p.click('#skP button[data-z="0"]');
-  for (const k of ['flip', 'whip']) await p.click(`#skP button[data-k="${k}"]`);
-  /Too much/.test(await p.textContent('#skP .sk-air')) ? ok('air meter warns when the tricks need more air than the jump') : fail('skate', 'no too-much warning');
-  r = await ride();
-  !r.skl.includes('flip') && /Splash/.test(r.msg) ? ok('too many tricks over the pit: soft splash, nothing learned, try again') : fail('skate', `splash run: ${JSON.stringify(r)}`);
-  await p.click('#skP button[data-m="ramp"]');
-  (await p.evaluate(() => TC_TEST.SK.q.join())) === 'whip' ? ok('switching to the ramp drops tricks not learned yet') : fail('skate', 'unlearned trick kept on the ramp');
-  r = await ride();
-  r.score === 200 && r.runs === 1 && /Landed it/.test(r.msg) ? ok('a tailwhip on the ramp scores 200 points') : fail('skate', `ramp run: ${JSON.stringify(r)}`);
-  await p.click('#skP button[data-k="whip"]'); await p.click('#skP button[data-k="whip"]');
-  r = await ride();
-  r.score === 200 && r.runs === 2 && /Almost/.test(r.msg) ? ok('too much on a small jump: hop off, no points lost') : fail('skate', `bail run: ${JSON.stringify(r)}`);
-  await p.click('#skP .chip[data-i="2"]'); await p.click('#skP button[data-z="2"]');
-  r = await ride();
-  r.score === 1000 && /Double whip/.test(r.msg) ? ok('a double whip on the big jump scores (200 + 200) × 2') : fail('skate', `combo run: ${JSON.stringify(r)}`);
-  const st0 = (await S()).stars;
-  for (let i = 0; i < 7; i++) r = await ride();
-  const fin = await p.evaluate(() => [TC_TEST.PROG.skb, TC_TEST.PROG.skp]);
-  r.over >= 1 && r.runs === 10 && fin[0] === r.score && fin[1] === 1 && r.stars === st0 + r.over + 7 && (await p.evaluate(() => TC_TEST.PROG.bday)) && /Skate Party Award!/.test(await p.textContent('#skP')) && /Happy 7th/.test(await p.textContent('#skP')) ? ok(`10 ramp runs end with the Skate Party Award: ${r.score} points, ${r.over} star(s) + 7 for the award, best score saved`) : fail('skate', `party end: ${JSON.stringify(r)} ${fin}`);
-  await audit('scooter party summary');
-  const kept = await p.evaluate(() => { const o = TC_TEST.decCode(TC_TEST.encCode(TC_TEST.me())).prog; const bad = { id: 'x', prog: { skl: ['whip', '<img>', 'whip', 'flip'], skb: -5 } };
+  r = await ride(null);
+  r.score === 0 && r.runs === 1 && /Came up short/.test(r.msg) ? ok('ramp without a pop: comes up short on the table, no points') : fail('skate', `short: ${JSON.stringify(r)}`);
+  r = await ride(2.1, [[0.05, 'bar']]);
+  r.score === 150 && r.skm.includes('bar') && r.stars === s0.stars + 2 && /No-footer is unlocked/.test(r.msg) ? ok('bar spin with a perfect pop on the ramp: 150 points, mastered (+1 star), No-footer unlocks') : fail('skate', `master: ${JSON.stringify(r)}`);
+  r = await ride(2.1, [[0.8, 'bar']]);
+  r.score === 150 && r.runs === 3 && /Bail/.test(r.msg) ? ok('starting the trick too late: bail, no points this run') : fail('skate', `bail: ${JSON.stringify(r)}`);
+  for (let i = 0; i < 7; i++) r = await ride(null);
+  r.over === 0 && r.runs === 10 && r.stars === s0.stars + 2 && !r.bday && /no stars this time/.test(await p.textContent('#skP')) ? ok('a party under 1,000 points ends with no stars and no award') : fail('skate', `0-star end: ${JSON.stringify(r)}`);
+  await audit('scooter party: no-star end');
+  await p.click('#skNew');
+  const reset = await S();
+  reset.over === null && reset.runs === 0 && reset.score === 0 ? ok('"Try again" starts a new party') : fail('skate', 'try again did not reset');
+  const kept = await p.evaluate(() => { const o = TC_TEST.decCode(TC_TEST.encCode(TC_TEST.me())).prog; const bad = { id: 'x', prog: { skl: ['bar', '<img>'], skm: ['bar', 'whip', '<x>'], skr: { bar: 9, nof: 2, x: 5 }, skb: -5 } };
     const b = TC_TEST.decCode('TC1-' + btoa(JSON.stringify(bad)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')).prog;
-    return o.skl.includes('whip') && o.skb > 0 && b.skl.join() === 'whip,flip' && b.skb === 0; });
-  kept ? ok('save codes keep learned tricks and clean bad ones') : fail('skate', 'save code check failed');
+    return o.skm.includes('bar') && o.skl.includes('bar') && b.skl.join() === 'bar' && b.skm.join() === 'bar' && b.skr.bar === 3 && b.skr.nof === 2 && !('x' in b.skr) && b.skb === 0; });
+  kept ? ok('save codes keep learned and mastered tricks and clean bad ones') : fail('skate', 'save code check failed');
   await p.click('#skX');
   (await p.isHidden('#skv')) && !(await p.evaluate(() => TC_TEST.SK.on)) ? ok('leaving the park closes it') : fail('skate', 'did not close');
   p.errors.length ? fail('skate', p.errors.join(' | ')) : ok('no page errors');
