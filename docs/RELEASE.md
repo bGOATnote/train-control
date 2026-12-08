@@ -16,6 +16,7 @@
 - [ ] Line builder: tapped stations, name and color are saved and kept in save codes; bad line data is cleaned
 - [ ] Dispatcher: hold toggles; 10 trains delivered; 1 to 3 stars
 - [ ] Scooter party: pop timing (perfect, early, none), unfinished trick fails, 3 foam-pit reps learn, ramp landing masters and unlocks the next trick, locked jump sizes, a party under 1,000 points gets no stars
+- [ ] Red team: phone on its side (birthday buttons reachable, Lines shows stations, Scooter Party park beside controls), app inert under full-screen games, small-phone builder leaves the map and controls usable, My progress rows start their game, save codes cap stars
 - [ ] By hand after data changes: `python3 tools/audit_stations.py` reports every station matching the MTA list
 - [ ] Page contacts only its own site and the MTA feed; Content-Security-Policy in force; no page errors
 

@@ -9,7 +9,8 @@ Live NYC subway game for a 7-year-old subway expert and his cousins. Static site
 ## Before any push
 - Serve the repo root on port 8767 and run `node tests/run.js`. It must print `ALL CHECKS PASSED`.
 - CI runs the same checks; the site deploys only if they pass. Never deploy around a failing check.
-- For any visual change, also look at screenshots at 390px and desktop width.
+- For any visual change, also look at screenshots at 390px and desktop width, and at a small phone (320x568) and a phone on its side (844x390). Short landscape screens use the side rail layout (`@media (max-height:500px) and (orientation:landscape)`).
+- Anything that looks like a card or option must respond to a tap. Full-screen games (birthday, cab ride, Scooter Party) call `syncInert()` so the app behind them is inert.
 
 ## Privacy and security (do not relax)
 - The page may contact only its own site and `api-endpoint.mta.info`. No CDNs, Google Fonts, analytics, ads, trackers or accounts.

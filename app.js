@@ -406,7 +406,7 @@ const SKILLS=['who','next','which','end','clock','compass','count','north','grap
 const int0=x=>Math.max(0,Math.floor(+x||0));
 const DEFP=()=>({stars:0,lines:[],level:1,calm:false,auto:false,stats:{},rounds:0,best:0,days:[],log:{},spot:0,brk:0,bday:false,race:0,raceok:0,dsp:0,dspb:0,bl:0,ml:[],skl:[],skb:0,skp:0,skm:[],skr:{}});
 const newId=()=>'p'+Date.now().toString(36)+rnd(1296).toString(36);
-function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});d.stars=Math.max(0,Math.floor(+d.stars||0));d.lines=Array.isArray(d.lines)?d.lines.filter(x=>typeof x==='string'&&x.length<4):[];d.level=[1,2,3].includes(+d.level)?+d.level:1;d.calm=!!d.calm;d.auto=!!d.auto;
+function cleanProg(o){const d=Object.assign(DEFP(),o&&typeof o==='object'?o:{});d.stars=Math.min(1e6,Math.max(0,Math.floor(+d.stars||0)));d.lines=Array.isArray(d.lines)?d.lines.filter(x=>typeof x==='string'&&x.length<4):[];d.level=[1,2,3].includes(+d.level)?+d.level:1;d.calm=!!d.calm;d.auto=!!d.auto;
  d.stats=d.stats&&typeof d.stats==='object'?d.stats:{};for(const k of Object.keys(d.stats)){const v=d.stats[k];if(!SKILLS.includes(k)||!v||typeof v!=='object'){delete d.stats[k];continue}v.n=Math.max(0,+v.n||0);v.f=Math.max(0,+v.f||0);v.h=Array.isArray(v.h)?v.h.slice(-20).map(x=>x?1:0):[]}
  d.rounds=Math.max(0,+d.rounds||0);d.best=Math.min(10,Math.max(0,+d.best||0));d.days=Array.isArray(d.days)?d.days.filter(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)).slice(-366):[];
  d.spot=int0(d.spot);d.brk=[0,2,3,5].includes(+d.brk)?+d.brk:0;
@@ -722,7 +722,7 @@ function weekHTML(){const w=weekRep();if(!w.days)return '<p class="pcn">No games
  ${w.d||w.s?`<p class="pcn">Also: ${w.d} line${w.d===1?'':'s'} driven to the end${w.c?` (${w.c} new card${w.c===1?'':'s'})`:''}, ${w.s} train${w.s===1?'':'s'} spotted on the live map.</p>`:''}`}
 function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PROG.stars-rk.at)/(rk.next[0]-rk.at)*100):100,rs=ORDER.filter(r=>LINES[r]&&r!=='Z'),t=me().team;
  const rows=GAMES.slice(1).map(([k,ti,su,c,tc])=>{const S=PROG.stats[k],h=S&&S.h.length?Math.round(S.h.reduce((a,b)=>a+b,0)/S.h.length*100):null;
-  return `<div class="sk"><span class="ic" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><span class="nm2"><b>${ti}</b><small>${S?`${S.n} answered · ${h}% first try`:'Not played yet'}</small><span class="bar"><i style="width:${h||0}%;background:${c}"></i></span></span></div>`}).join('');
+  return `<button class="sk" data-g="${k}"><span class="ic" style="--c:${c};--t:${tc}"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><span class="nm2"><b>${ti}</b><small>${S?`${S.n} answered · ${h}% first try`:'Not played yet'} · tap to play</small><span class="bar"><i style="width:${h||0}%;background:${c}"></i></span></span></button>`}).join('');
  $('#qz').innerHTML=`<div class="rtop"><button class="back" id="pback">‹ Games</button></div>
  <div class="me" style="margin-top:12px">${t&&RT[t]?badge(t,52):mascot('happy',52)}<div style="flex:1"><b>${esc(name||'Player')} · ${esc(rk.name)}</b><div class="dim">★ ${PROG.stars} · ${rk.next?`${rk.next[0]-PROG.stars} more to ${rk.next[1]}`:'Top rank!'}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>
  <div class="score" style="margin-top:12px"><span class="pill">Days played <b>${PROG.days.length}</b></span><span class="pill">Rounds <b>${PROG.rounds}</b></span><span class="pill">Best round <b>${PROG.best}/10</b></span><span class="pill">Cards <b>${PROG.lines.length}/${rs.length}</b></span><span class="pill">Trains spotted <b>${PROG.spot}</b></span><span class="pill">Races called <b>${PROG.raceok}/${PROG.race}</b></span><span class="pill">Dispatcher best <b>${PROG.dspb?'★'.repeat(PROG.dspb):'–'}</b></span></div>
@@ -731,6 +731,7 @@ function renderProgress(){const rk=rankOf(PROG.stars),pct=rk.next?Math.round((PR
  <p class="cap" style="margin-top:10px;text-align:left">Drive a line to its last stop to win its card. Tap a line to drive it.</p>${PROG.bday?`<h3 class="sec">Awards</h3>${bonusHTML()}`:''}
  <h3 class="sec">My lines</h3><div id="myls">${myLinesHTML()}</div>`;
  const bc=$('#bonusC');if(bc)bc.onclick=openBday;
+ $('#qz .skills').onclick=e=>{const b=e.target.closest('.sk[data-g]');if(b)startRound(b.dataset.g)};
  $('#myls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ed!=null)return startBuild(+b.dataset.ed);const i=+b.dataset.rm;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove';return}PROG.ml.splice(i,1);if(BL.edit===i){BL.edit=-1;BL.s=[]}else if(BL.edit>i)BL.edit--;saveProg();$('#myls').innerHTML=myLinesHTML()};
  $('#pback').onclick=()=>renderGames();
  $('#qz .lgrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;DR.r=b.dataset.r;store.set('tc-drive',DR.r);DR.run=null;renderDrive();show('drivev')}}
@@ -767,13 +768,14 @@ function openBday(){const el=$('#bday'),got=!!PROG.bday;
  <p>Seven years old and already a subway expert.${got?'':` There’s a Skate Party Award waiting${name?' for '+esc(name):''}.`}</p>
  <div id="bdGift">${got?goldCard():''}</div>
  <div class="row" style="justify-content:center"><button class="btn go big" id="bdGo">${got?'Let’s ride!':'Open your gift'}</button></div></div>`;
- el.hidden=false;store.set('tc-bday-seen',today());
+ el.hidden=false;syncInert();store.set('tc-bday-seen',today());
  $('#bdX').onclick=closeBday;el.onkeydown=e=>{if(e.key==='Escape')closeBday()};
  $('#bdGo').onclick=()=>{if(PROG.bday)return closeBday();PROG.bday=true;addStars(7);
   $('#bdGift').innerHTML=goldCard()+'<p class="big2"><b class="gold">+7 ★</b></p>';$('#bdGo').textContent='Let’s ride!';yay();if(!calm())confetti(GOLDS);hush();say('You got the Skate Party Award and 7 stars. Happy seventh, Rory!');if(!DR.run)renderDrive()};
  if(!calm())confetti(GOLDS);hush();say('Happy seventh birthday, Rory!');$('#bdGo').focus()}
+function syncInert(){const a=$('#app');if(a)a.inert=['#bday','#cabv','#skv'].some(q=>{const e=$(q);return e&&!e.hidden})}
 const GOLDS=['#ffcf3a','#ffe485','#e0a21c','#fff6c8','#b07400'];
-function closeBday(){$('#bday').hidden=true;hush();if($('#bdBan'))renderGames()}
+function closeBday(){$('#bday').hidden=true;syncInert();hush();if($('#bdBan'))renderGames()}
 function mountCrest(){const c=$('.masc-h');if(!c||c.id==='crest')return;const b=document.createElement('button');b.className='masc-h bdc';b.id='crest';b.setAttribute('aria-label','Birthday surprise');b.innerHTML=eagleCrest(44,true);c.replaceWith(b);b.onclick=openBday}
 const bdayBanner=()=>bdayOn()?`<button class="bdban" id="bdBan">${eagleCrest(56,true)}<span><b>Happy 7th birthday, Rory!</b><small>${PROG.bday?'See your Skate Party Award':'Open your birthday gift'}</small></span></button>`:'';
 const bonusHTML=()=>PROG.bday?`<button class="bonus" id="bonusC">${goldCard(true)}<span><b>Skate Party Award</b>Happy 7th, Rory! Tap to see the surprise again.</span></button>`:'';
@@ -839,11 +841,11 @@ function openCab(id){const T=findT(id);if(!T)return;closeSheet();Object.assign(C
  const{Dt,up}=cabUp(T),el=$('#cabv');CAB.rb=T.rb;el.style.setProperty('--lc',lc(T.rb));
  el.innerHTML=`<div class="cab-top">${badge(T.r,44)}<div class="ct"><h2 id="cabT">to ${esc(Dt.dest)}</h2><p id="cabS"></p></div><button class="ib" id="cabSnd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="cabX" aria-label="Leave the cab">×</button></div>
  <div class="cab-win"><canvas id="cabcv" role="img" aria-label="The view out the front window of the train"></canvas></div><div class="cab-info" id="cabI" aria-live="polite"></div>`;
- el.hidden=false;$('#cabX').onclick=closeCab;el.onkeydown=e=>{if(e.key==='Escape')closeCab()};
+ el.hidden=false;syncInert();$('#cabX').onclick=closeCab;el.onkeydown=e=>{if(e.key==='Escape')closeCab()};
  $('#cabSnd').onclick=()=>{SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush();const b=$('#cabSnd');b.innerHTML=SOUND?SPK_ON:SPK_OFF;b.setAttribute('aria-label','Sound '+(SOUND?'off':'on'))};
  hush();doorChime();const at=T.prev===T.next;say(`${at?`This is ${spoken(gname(GOF[T.prev]))}. `:''}This is ${art(T.r)} ${sayName(T.r)} train to ${spoken(Dt.dest)}.`+(up[0]?` The next stop is ${spoken(gname(GOF[up[0][0]]))}.`:''));
  $('#cabX').focus();poll(true);cancelAnimationFrame(CAB.raf);CAB.raf=requestAnimationFrame(cabLoop)}
-function closeCab(){CAB.id=null;cancelAnimationFrame(CAB.raf);$('#cabv').hidden=true;$('#cabv').innerHTML='';hush()}
+function closeCab(){CAB.id=null;cancelAnimationFrame(CAB.raf);$('#cabv').hidden=true;syncInert();$('#cabv').innerHTML='';hush()}
 function cabLoop(ts){if(!CAB.id)return;CAB.raf=requestAnimationFrame(cabLoop);const dt=CAB.lt?Math.min(.1,(ts-CAB.lt)/1000):0;CAB.lt=ts;if(CAB.end)return;
  const T=findT(CAB.id);if(!T)return cabEnd();
  const at=T.prev===T.next,key=(at?'at:'+T.prev:'mv:'+T.next),was=CAB.st;
@@ -923,9 +925,9 @@ function buildStats(s){const bo=[],tx=new Set();let mi=0;
  return{n:s.length,tx:ORDER.filter(r=>tx.has(r)),bo:bo.map(b=>BORO[b]||b),mi}}
 function startBuild(i){const L=i!=null?PROG.ml[i]:null;
  if(L){BL.s=mlGroups(L);BL.c=L.c;BL.n=L.n;BL.edit=i}else if(BL.edit>=0){BL.s=[];BL.c=0;BL.n=freeName();BL.edit=-1}else if(!BL.s.length)BL.n=freeName();
- BL.msg='';show('mapv');setStudy(false);setFilter(null);BL.on=true;$('#mtool').hidden=true;$('#spot').hidden=true;$('#hint').hidden=true;$('#fcard').hidden=true;
+ BL.msg='';show('mapv');setStudy(false);setFilter(null);BL.on=true;$('#mapv').classList.add('building');$('#mtool').hidden=true;$('#spot').hidden=true;$('#hint').hidden=true;$('#fcard').hidden=true;
  MAP.focus={gs:new Set(BL.s)};renderBuild();if(BL.s.length>1)fitFocus(BL.s,$('#bcard').offsetHeight+30);else fitMap();dirty=true;hush();say('Tap stations to build your own line.')}
-function endBuild(){BL.on=false;MAP.focus=null;$('#bcard').hidden=true;$('#mtool').hidden=false;renderSpot();dirty=true}
+function endBuild(){BL.on=false;$('#mapv').classList.remove('building');MAP.focus=null;$('#bcard').hidden=true;$('#mtool').hidden=false;renderSpot();dirty=true}
 function buildTap(x,y){let bs=null,bd=26;for(const p of MAP.stp){const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bs=p}}if(!bs)return;const g=bs[2];
  if(BL.s[BL.s.length-1]===g){BL.s.pop();BL.msg=`Took ${gname(g)} off.`}
  else if(BL.s.includes(g))BL.msg=`${gname(g)} is already on your line.`;
@@ -933,11 +935,12 @@ function buildTap(x,y){let bs=null,bd=26;for(const p of MAP.stp){const d=Math.hy
  else{BL.s.push(g);BL.msg='';hush();say(spoken(gname(g)))}
  MAP.focus={gs:new Set(BL.s)};renderBuild();dirty=true}
 function renderBuild(){const el=$('#bcard'),S=buildStats(BL.s),n=BL.s.length;el.hidden=false;
- el.innerHTML=`<div class="bc-h"><span id="bPrev">${myBadge(BL.n||'?',BL.c,40)}</span><div class="bc-t"><b>${BL.edit>=0?'Your line':'Build your own line'}</b><small>${n?esc(gname(BL.s[0]))+(n>1?' to '+esc(gname(BL.s[n-1])):''):'Tap stations on the map to add stops'}</small></div><button class="ib" id="bX" aria-label="Done building">×</button></div>
- <p class="bc-s" aria-live="polite">${BL.msg?esc(BL.msg):n?`<b>${nStops(n)}</b>${n>1?` · <b>${S.mi.toFixed(1)} miles</b>`:''} · ${esc(S.bo.join(', '))}`:'Tap a station to start. Tap the last stop again to take it off.'}</p>
+ el.innerHTML=`<div class="bc-h"><span id="bPrev">${myBadge(BL.n||'?',BL.c,40)}</span><div class="bc-t"><b>${BL.edit>=0?'Your line':'Build your own line'}</b>${n?`<small>${esc(gname(BL.s[0]))+(n>1?' to '+esc(gname(BL.s[n-1])):'')}</small>`:''}</div><button class="ib" id="bX" aria-label="Done building">×</button></div>
+ <p class="bc-s" aria-live="polite">${BL.msg?esc(BL.msg):n?`<b>${nStops(n)}</b>${n>1?` · <b>${S.mi.toFixed(1)} miles</b>`:''} · ${esc(S.bo.join(', '))}${n===1?'. Tap it again to take it off.':''}`:'Tap stations on the map to add stops.'}</p>
  ${S.tx.length?`<div class="bc-x"><span>Connects with</span>${S.tx.map(r=>badge(r,22)).join('')}</div>`:''}
  <div class="bc-e"><label for="bN">Name</label><input id="bN" class="inp" maxlength="2" value="${esc(BL.n)}" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="bcols" role="group" aria-label="Line color">${BCOL.map(([c,,l],k)=>`<button data-c="${k}" aria-pressed="${k===BL.c}" style="--c:${c}" aria-label="${l}"></button>`).join('')}</div></div>
- <div class="row"><button class="btn sm" id="bU"${n?'':' disabled'}>Undo</button><button class="btn sm" id="bC"${n?'':' disabled'}>Clear</button><button class="btn sm go" id="bS"${n>=2?'':' disabled'}>Save line</button></div>`;
+ <div class="row"><button class="btn sm bc-sty" id="bSty" aria-expanded="${!!BL.sty}" aria-label="Name and color">Color</button><button class="btn sm" id="bU"${n?'':' disabled'}>Undo</button><button class="btn sm" id="bC"${n?'':' disabled'}>Clear</button><button class="btn sm go" id="bS"${n>=2?'':' disabled'}>Save</button></div>`;
+ el.classList.toggle('sty',!!BL.sty);$('#bSty').onclick=()=>{BL.sty=!BL.sty;renderBuild()};
  $('#bX').onclick=()=>{hush();endBuild()};
  $('#bN').oninput=e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,2);if(e.target.value!==v)e.target.value=v;BL.n=v||'T';$('#bPrev').innerHTML=myBadge(BL.n,BL.c,40);dirty=true};
  el.querySelector('.bcols').onclick=e=>{const b=e.target.closest('button');if(!b)return;BL.c=+b.dataset.c;el.querySelectorAll('.bcols button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#bPrev').innerHTML=myBadge(BL.n,BL.c,40);dirty=true};
@@ -1032,13 +1035,13 @@ function openSkate(){hush();const el=$('#skv');
  Object.assign(SK,{on:true,mode:PROG.skl.length?'ramp':'pit',size:0,ph:'ready',t:0,runs:0,score:0,top:0,lt:0,parts:[],pops:[],res:null,over:null,tricks:[],pop:null});
  el.innerHTML=`<div class="sk-top">${SKICON}<div class="ct"><h2 id="skH">Scooter Party</h2><p id="skS"></p></div><button class="ib" id="skSnd" aria-label="Sound ${SOUND?'off':'on'}">${SOUND?SPK_ON:SPK_OFF}</button><button class="ib" id="skX" aria-label="Leave the skate park">×</button></div>
  <div class="sk-win"><canvas id="skcv" role="img" aria-label="Side view of a warehouse skate park: a starting deck, a drop-in ramp, a jump, and the foam pit or the landing ramp"></canvas></div><div class="sk-pan" id="skP"></div>`;
- el.hidden=false;$('#skX').onclick=closeSkate;
+ el.hidden=false;syncInert();$('#skX').onclick=closeSkate;
  el.onkeydown=e=>{if(e.key==='Escape')return closeSkate();if(SK.ph==='roll'&&(e.key===' '||e.key==='ArrowUp')){e.preventDefault();skPop()}else if(SK.ph==='air'&&/^[1-7]$/.test(e.key)){const k=skAvail(SK.runMode==='pit')[+e.key-1];if(k)skTrick(k)}};
  skTap($('#skcv'),()=>{if(SK.ph==='roll')skPop()});
  $('#skSnd').onclick=()=>{SOUND=!SOUND;store.set('tc-sound',SOUND);if(!SOUND)hush();const b=$('#skSnd');b.innerHTML=SOUND?SPK_ON:SPK_OFF;b.setAttribute('aria-label','Sound '+(SOUND?'off':'on'))};
  skPanel();$('#skX').focus();cancelAnimationFrame(SK.raf);SK.raf=requestAnimationFrame(skLoop);
  say(PROG.skl.length?'Welcome back to the scooter party! Pop at the top of the jump, then do your tricks.':'Welcome to the scooter party! Learn bar spin in the foam pit first. Tap pop at the top of the jump, then tap bar spin in the air.')}
-function closeSkate(){SK.on=false;cancelAnimationFrame(SK.raf);$('#skv').hidden=true;$('#skv').innerHTML='';hush();if($('#qz .tiles'))renderGames()}
+function closeSkate(){SK.on=false;cancelAnimationFrame(SK.raf);$('#skv').hidden=true;syncInert();$('#skv').innerHTML='';hush();if($('#qz .tiles'))renderGames()}
 function skPanel(){const P=$('#skP');if(!P)return;const pit=SK.mode==='pit',ph=SK.ph;
  $('#skS').textContent=pit&&ph==='ready'||SK.runMode==='pit'&&ph!=='ready'?'Foam pit practice':`Ramp · run ${Math.min(SK.runs+(ph!=='ready'?1:0),SKRUNS)} of ${SKRUNS} · ${SK.score.toLocaleString()} points`;
  P.onclick=null;

@@ -470,6 +470,39 @@ async function checkSkate(browser) {
   await p.context().close();
 }
 
+
+async function checkRedTeam(browser) {
+  console.log('Red-team: phones on their side, small phones, dialogs, progress taps, save codes');
+  const hitOK = (p, sel) => p.evaluate(sel => { const el = document.querySelector(sel); if (!el) return false; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); if (!r.width) return false; const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t === el || el.contains(t); }, sel);
+  // phone on its side
+  let p = await newPage(browser, { viewport: { width: 844, height: 390 }, isMobile: true, keepBday: true });
+  (await hitOK(p, '#bdX')) && (await hitOK(p, '#bdGo')) ? ok('landscape: birthday close and gift buttons are reachable') : fail('redteam', 'landscape birthday buttons cut off');
+  await p.tap('#bdX'); await p.tap('#pcancel').catch(() => {});
+  await p.tap('nav button[data-v=linev]'); await p.tap('#lineChips .ch[data-r="A"]', { force: true }); await p.waitForTimeout(400);
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#strip .st')].filter(e => { const r = e.getBoundingClientRect(); if (!r.height || r.top < 0 || r.bottom > innerHeight) return false; const t = document.elementFromPoint(r.x + 30, r.y + r.height / 2); return e.contains(t); }).length);
+  rows >= 4 ? ok(`landscape: Lines shows ${rows} stations next to the line info`) : fail('redteam', `landscape Lines shows ${rows} stations`);
+  for (const v of ['mapv', 'linev', 'quizv', 'drivev']) { await p.tap(`nav button[data-v=${v}]`); await p.waitForTimeout(150); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) fail('redteam', `landscape ${v}: page wider than the screen`); }
+  await p.tap('nav button[data-v=quizv]'); await p.tap('#qz .gt[data-x=sk]'); await p.waitForTimeout(300);
+  (await hitOK(p, '#skGo')) && (await hitOK(p, '#skP .sk-it')) && (await p.evaluate(() => document.querySelector('#skcv').clientHeight)) >= 200 ? ok('landscape: Scooter Party shows the park beside the controls') : fail('redteam', 'landscape scooter layout');
+  (await p.evaluate(() => document.querySelector('#app').inert)) ? ok('the app behind a full-screen game is inert') : fail('redteam', 'background not inert under the scooter overlay');
+  await p.tap('#skX'); !(await p.evaluate(() => document.querySelector('#app').inert)) ? ok('closing it makes the app usable again') : fail('redteam', 'app stayed inert');
+  p.errors.length ? fail('redteam', p.errors.join(' | ')) : ok('landscape: no page errors');
+  await p.context().close();
+  // small phone
+  p = await newPage(browser, { viewport: { width: 320, height: 568 }, isMobile: true });
+  await p.tap('#pcancel').catch(() => {}); await p.tap('nav button[data-v=quizv]'); await p.tap('#qz .gt[data-x=build]'); await p.waitForTimeout(300);
+  const ctl = []; for (const s of ['#zin', '#zout', '#zfit', '#bU', '#bS', '#bSty']) if (!(await hitOK(p, s))) ctl.push(s);
+  const mapLeft = await p.evaluate(() => document.querySelector('#bcard').getBoundingClientRect().top - document.querySelector('#mapv').getBoundingClientRect().top);
+  !ctl.length && mapLeft >= 240 ? ok(`small phone: builder leaves ${Math.round(mapLeft)}px of map and every control reachable`) : fail('redteam', `small phone builder: covered ${ctl.join(',')}, map ${mapLeft}px`);
+  await p.tap('#bSty'); (await p.isVisible('#bN')) ? ok('small phone: "Color" opens the name and colors') : fail('redteam', 'name and color did not open');
+  await p.tap('#bX'); await p.tap('nav button[data-v=quizv]'); await p.tap('#myprog'); await p.tap('#qz .sk[data-g="next"]');
+  (await p.evaluate(() => TC_TEST.RND.on && TC_TEST.RND.game === 'next')) ? ok('tapping a game on My progress starts it') : fail('redteam', 'progress row did nothing');
+  const cap = await p.evaluate(() => TC_TEST.decCode('TC1-' + btoa(JSON.stringify({ id: 'x', prog: { stars: 1e12 } })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')).prog.stars);
+  cap === 1e6 ? ok('save codes cap stars at 1,000,000') : fail('redteam', `stars from a save code: ${cap}`);
+  p.errors.length ? fail('redteam', p.errors.join(' | ')) : ok('small phone: no page errors');
+  await p.context().close();
+}
+
 async function checkAccessibility(browser) {
   console.log('Accessibility (WCAG 2.2 AA, axe-core) and security policy');
   const p = await newPage(browser, { bypassCSP: true });
@@ -502,7 +535,7 @@ async function checkAccessibility(browser) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
-  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkRound5, checkSkate, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
+  for (const check of [checkLive, checkFacts, checkGames, checkPlayersAndSaving, checkFamilyFeatures, checkStudyMap, checkPause, checkRound5, checkSkate, checkRedTeam, checkAccessibility].filter(c => !process.env.ONLY || c.name === process.env.ONLY)) {
     try { await check(browser); } catch (e) { fail(check.name, e.message.split('\n').slice(0, process.env.ONLY ? 4 : 1).join(' ')); }
   }
   await browser.close();
